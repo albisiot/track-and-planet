@@ -681,10 +681,14 @@ migliore della §11.2) con l'effetto e senza, meno il costo; se la carta offre o
   `Σ (omini + pv dei pianeti controllati)`
 - **bersaglio amichevole** (Alleanza, Trattato) → l'avversario più debole con lo stesso stimatore
 - **tessera da scartare** (Censimento) → una non giocabile, di PV più alto
-- **carta da scartare** (limite di mano) → prima le SUBITO generiche, poi la FINE meno promettente, mai
-  Segreto di stato
-- **carta da tenere** (Missione esplorativa) → prima Segreto di stato, poi la FINE più promettente, poi
-  le SUBITO
+- **carta da scartare** (limite di mano) → quella che vale meno da qui a fine partita, in PV:
+  - una SUBITO coperta vale 1 più 0.3 per la possibilità di rivelarla, che scende a 0.15 quando resta
+    1 turno e a 0 quando non ne restano
+  - Segreto di stato vale 2 se resta un turno per rivelarlo, altrimenti 1
+  - una FINE PARTITA vale i punti attesi: la media su 32 futuri simulati in cui il bot colonizza 0.5
+    pianeti a turno, presi a caso fra quelli non ancora in gioco, e dal round 3 schiera 0.4 armate a turno
+    sui propri pianeti (il ritmo medio delle partite fra bot); il punteggio di ogni futuro è quello della §9
+- **carta da tenere** (Missione esplorativa) → quella che vale di più con la stessa misura
 
 Tutte le scelte del bot devono essere deterministiche a parità di seed.
 

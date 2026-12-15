@@ -1,10 +1,11 @@
 // Avversario artificiale (SPEC §11). È onesto: usa solo informazioni pubbliche e la propria mano.
 // Riceve lo stato e restituisce UN comando, con la stessa API usata dall'umano.
 
-import { cardDef, cardFx, planetDef } from '../engine/data';
+import { PLANETS, cardDef, cardFx, planetDef } from '../engine/data';
 import { createRng, mixSeed, nextRandom, type RngHolder } from '../engine/rng';
 import {
   LIMITE_MANO,
+  MAX_ARMATE_PER_PIANETA,
   ROUND_ARMATE,
   armateDi,
   armateTotali,
@@ -97,6 +98,74 @@ function potenzialeMano(s: GameState, g: number): number {
   let v = 0;
   for (const c of s.giocatori[g].mano) if (cardDef(c).tipo === 'fine') v += potenzialeFine(s, g, c);
   return v;
+}
+
+// ---------- gestione della mano ----------
+
+/** Pianeti colonizzati e armate schierate in media per turno di gioco (analisi/: 7-10 pianeti e 7 armate a partita). */
+const COLONIE_PER_TURNO = 0.5;
+const ARMATE_PER_TURNO = 0.4;
+/** Futuri simulati per stimare una carta FINE PARTITA. */
+const CAMPIONI = 32;
+
+/** Turni che restano al giocatore `g` (quello in corso conta se non ha ancora mosso) e quanti con le armate. */
+function turniRimasti(s: GameState, g: number): { turni: number; conArmate: number } {
+  let turni = 0;
+  let conArmate = 0;
+  const questo = g > s.turnoDi || (g === s.turnoDi && s.fase === 'A');
+  for (let r = questo ? s.round : s.round + 1; r <= s.roundTotali; r++) {
+    turni++;
+    if (r >= ROUND_ARMATE) conArmate++;
+  }
+  return { turni, conArmate };
+}
+
+/** Arrotondamento casuale: 1,3 diventa 1 sette volte su dieci e 2 tre volte su dieci. */
+const arrotonda = (x: number, rng: RngHolder) => Math.floor(x) + (nextRandom(rng) < x - Math.floor(x) ? 1 : 0);
+
+/**
+ * Punti attesi a fine partita da una carta FINE PARTITA: la media su futuri simulati in cui il bot colonizza
+ * pianeti presi a caso fra quelli non ancora in gioco e schiera armate sui suoi, al ritmo medio di una partita.
+ * Il punteggio di ogni futuro lo calcola il motore, con la stessa funzione del punteggio finale.
+ */
+function valoreAttesoFine(ctx: Ctx, carta: string): number {
+  const { s, g, rng } = ctx;
+  const p = s.giocatori[g];
+  const { turni, conArmate } = turniRimasti(s, g);
+  const colonie = Math.min(p.riservaOmini, COLONIE_PER_TURNO * turni);
+  const armate = Math.min(p.riservaArmate, ARMATE_PER_TURNO * conArmate);
+  if (colonie === 0 && armate === 0) return punteggioFine(s, g, carta);
+  const usati = new Set(s.inGioco.map((x) => x.planetId));
+  const liberi = PLANETS.map((x) => x.id).filter((id) => !usati.has(id));
+  let tot = 0;
+  for (let k = 0; k < CAMPIONI; k++) {
+    const inGioco = s.inGioco.map((x) => ({ ...x, armate: { ...x.armate } }));
+    const pool = liberi.slice();
+    for (let c = arrotonda(colonie, rng); c > 0 && pool.length; c--) {
+      const [id] = pool.splice(Math.floor(nextRandom(rng) * pool.length), 1);
+      inGioco.push({ planetId: id, fondatore: g, armate: {} });
+    }
+    for (let a = arrotonda(armate, rng); a > 0; a--) {
+      const miei = inGioco.filter((x) => x.fondatore === g && armateDi(x, g) < MAX_ARMATE_PER_PIANETA);
+      if (!miei.length) break;
+      const x = miei[Math.floor(nextRandom(rng) * miei.length)];
+      x.armate[g] = armateDi(x, g) + 1;
+    }
+    tot += punteggioFine({ ...s, inGioco }, g, carta);
+  }
+  return tot / CAMPIONI;
+}
+
+/**
+ * Quanto vale tenere `carta` in mano, in PV a fine partita. Una SUBITO coperta vale 1 PV più la possibilità di
+ * rivelarla al momento giusto, che si esaurisce verso la fine; Segreto di stato vale 2 PV se resta un turno per
+ * rivelarlo; una FINE PARTITA vale i punti che ci si aspetta di farle fare.
+ */
+function valoreCarta(ctx: Ctx, carta: string): number {
+  const { turni } = turniRimasti(ctx.s, ctx.g);
+  if (cardDef(carta).tipo === 'fine') return valoreAttesoFine(ctx, carta);
+  if (cardFx(carta) === 'segreto') return turni > 0 ? 2 : 1;
+  return 1 + 0.3 * Math.min(1, turni / 2);
 }
 
 // ---------- contesto di una decisione ----------
@@ -612,22 +681,12 @@ function sceltaBot(ctx: Ctx, c: Choice): number {
       });
 
     case 'scarto':
-      // prima le SUBITO generiche, poi le FINE (la meno promettente), mai Segreto di stato
-      return argmax(dati, (d: { carta: string }, i) => {
-        const fx = cardFx(d.carta);
-        const fine = cardDef(d.carta).tipo === 'fine';
-        const pri = fx === 'segreto' ? 0 : fine ? 1 : 2;
-        return pri * 100 - (fine ? potenzialeFine(s, g, d.carta) * 10 : 0) - i * 0.01;
-      });
+      // limite di mano: si scarta la carta che vale meno da qui a fine partita
+      return argmax(dati, (d: { carta: string }, i) => -valoreCarta(ctx, d.carta) - i * 1e-6);
 
     case 'carta':
-      // da tenere: prima Segreto di stato, poi le FINE (la più promettente), poi le SUBITO
-      return argmax(dati, (d: { carta: string }, i) => {
-        const fx = cardFx(d.carta);
-        const fine = cardDef(d.carta).tipo === 'fine';
-        const pri = fx === 'segreto' ? 3 : fine ? 2 : 1;
-        return pri * 100 + (fine ? potenzialeFine(s, g, d.carta) * 10 : 0) - i * 0.01;
-      });
+      // Missione esplorativa: si tiene la carta che vale di più
+      return argmax(dati, (d: { carta: string }, i) => valoreCarta(ctx, d.carta) - i * 1e-6);
   }
   return 0;
 }

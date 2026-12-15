@@ -158,3 +158,49 @@ describe('bot: rivelazione delle carte (§11.4)', () => {
     expect(controllore(s.inGioco[0], 2)).toBe(0);
   });
 });
+
+describe('bot: gestione della mano', () => {
+  /** Il bot ha 4 carte a fine turno (Fase C) del round dato e deve scartarne 1 per il limite di mano. */
+  function limite(round: number, mano: string[], inGioco: GameState['inGioco'] = []): GameState {
+    const s = scena();
+    s.round = round;
+    s.fase = 'C';
+    s.inGioco = inGioco;
+    s.giocatori[0].mano = mano;
+    s.sceltaInSospeso = {
+      giocatore: 0,
+      tipo: 'scarto',
+      azione: 'scarto',
+      titolo: 'Limite di mano',
+      opzioni: mano.map((c) => ({ etichetta: c, dati: { carta: c } })),
+    };
+    return s;
+  }
+  const scartata = (s: GameState) => {
+    const c = botCommand(s);
+    if (c.tipo !== 'scegli') throw new Error('attesa una scelta');
+    return s.giocatori[0].mano[c.valore];
+  };
+  const tre = (g: number) => ['baitello', 'efuurd', 'kepiri'].map((planetId) => ({ planetId, fondatore: g, armate: {} }));
+
+  it('all’ultimo turno scarta la FINE PARTITA che non può più fare punti, non una SUBITO da 1 PV', () => {
+    expect(scartata(limite(8, ['rivoluzione', 'totale', 'elezioni', 'colpo']))).toBe('totale');
+  });
+
+  it('tiene la FINE PARTITA quando è a un passo dalla soglia e restano turni', () => {
+    // Egemonia totale: +4 PV con 4 pianeti controllati; ne ha già 3 e mancano 6 round
+    expect(scartata(limite(2, ['rivoluzione', 'totale', 'elezioni', 'colpo'], tre(0)))).not.toBe('totale');
+    // con gli stessi 3 pianeti, all'ultimo turno la soglia non si raggiunge più
+    expect(scartata(limite(8, ['rivoluzione', 'totale', 'elezioni', 'colpo'], tre(0)))).toBe('totale');
+  });
+
+  it('tiene la FINE PARTITA che fa già punti', () => {
+    // Corona galattica: +3 PV con un pianeta maggiore controllato
+    const kharon = [{ planetId: 'kharon', fondatore: 0, armate: {} }];
+    expect(scartata(limite(8, ['rivoluzione', 'corona', 'elezioni', 'colpo'], kharon))).not.toBe('corona');
+  });
+
+  it('non scarta Segreto di stato finché ha un turno per rivelarlo', () => {
+    expect(scartata(limite(4, ['segreto', 'rivoluzione', 'elezioni', 'colpo']))).not.toBe('segreto');
+  });
+});

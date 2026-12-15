@@ -25,7 +25,9 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
     Sussidi, Riforma, Vertice galattico). Rivela una carta solo se nel turno gli rende più del punto che vale
     tenerla coperta.
   - Sceglie pianeti e armate anche in base alle carte FINE PARTITA che ha in mano.
-  - Contro il bot di prima vince l'82% delle partite a 2 giocatori, il 56% a 3 e il 41% a 4 (a parità di forza
+  - Gestisce meglio la mano: al limite di mano scarta la carta che vale meno da qui a fine partita. Prima
+    sacrificava sempre una SUBITO (1 PV sicuro), anche per tenere una FINE PARTITA che non poteva più fare punti.
+  - Contro il bot di prima vince l'86% delle partite a 2 giocatori, il 61% a 3 e il 46% a 4 (a parità di forza
     sarebbero il 50, il 33 e il 25%). Con avversari più forti conta di più chi comincia: l'analisi di bilanciamento
     propone come compensarlo.
 - **Anteprima delle mosse.** Durante la Fase A ogni tessera del Mercato dice con quali movimenti di questo turno
