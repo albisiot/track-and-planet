@@ -11,6 +11,56 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - [print & play](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf): PDF A4 di 13
   pagine con regolamento, aiuti giocatore, plancia, 36 tessere, 46 carte e segnalini
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
+- si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
+
+## Novità
+
+**15 dicembre 2026**
+
+- **Print & play.** Il sito offre il PDF da stampare, generato dagli stessi dati del gioco: se cambia una carta o
+  un pianeta, il PDF si aggiorna da solo alla pubblicazione successiva. Il link è nella pagina iniziale e in fondo
+  al regolamento.
+- **Telefono e tablet.**
+  - Toccare un campo o fare doppio tocco sulle frecce non ingrandisce più la pagina.
+  - Frecce e pulsanti sono più grandi al tocco.
+  - Su telefono i riquadri seguono l'ordine di gioco: tracciati, Mercato, pianeti in gioco, mano, giocatori,
+    diario.
+- **Meno scorrimento.**
+  - Il diario non scorre più dentro la pagina su telefono: mostra le ultime righe, le altre a richiesta.
+  - Le scelte da fare (per esempio lo scarto per il limite di mano) e la classifica finale tornano in vista da
+    sole se erano fuori schermo.
+  - Con più giocatori sullo stesso dispositivo, chi prende il telefono parte dall'inizio della pagina e la pagina
+    dietro «passa il dispositivo» resta ferma.
+
+## Stampare il print & play
+
+Il [PDF](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf) ha 13 pagine A4:
+
+| Pagine | Contenuto |
+|---|---|
+| 1 | regolamento, con la spiegazione di come si legge una tessera |
+| 2 | due aiuti giocatore da ritagliare |
+| 3 | plancia, in orizzontale |
+| 4-6 | 36 tessere Pianeta (58 × 68 mm) |
+| 7-12 | 46 carte Storia (63 × 88 mm) |
+| 13 | segnalini: omini, armate, indicatori dei tracciati e segnalino round |
+
+- Stampa **al 100%**, senza «adatta alla pagina»: le tessere arrivano a 8 mm dal bordo del foglio.
+- Le carte e le tessere non hanno retro: stampa su carta spessa o incolla i fogli su cartoncino prima di
+  ritagliare.
+- Sulle tessere i requisiti non sono scritti: c'è una miniatura dei sei tracciati. Le caselle colorate sono i
+  livelli giusti, quelle bianche i livelli sbagliati, le colonne grigie i tracciati che il pianeta ignora.
+
+## Come sono state lette le regole ambigue
+
+Dove la specifica lasciava margine, il gioco digitale fa così:
+
+- **Controllo di un pianeta:** se due giocatori diversi dal fondatore sono pari in testa, il pianeta resta al
+  fondatore.
+- **Riforma:** se hai passato la Fase B senza agire e la Riforma apre un abbinamento, ottieni 2 azioni.
+- **Embargo:** salta solo la pesca normale di fine turno; le 2 carte di Sussidi si pescano comunque.
+- **Momento della rivelazione:** nella versione digitale le carte SUBITO si rivelano all'inizio del turno, prima
+  di muovere (SPEC §5.3). Il regolamento stampato lo dice in una nota.
 
 ## Sviluppo
 
@@ -36,7 +86,7 @@ Ogni push su `main` fa girare i test, costruisce il sito, genera il PDF e pubbli
 data/            pianeti, carte, tracciati e simboli (unica definizione dei dati)
 src/engine/      motore: funzioni pure su uno stato serializzabile, senza React né DOM
 src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
-src/ui/          interfaccia React
+src/ui/          interfaccia React (una colonna su telefono, tre sul computer)
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo
 ```
