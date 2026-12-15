@@ -70,6 +70,7 @@ npm run dev      # sviluppo, su http://localhost:5173/track-and-planet/
 npm test         # test del motore, senza browser
 npm run build    # sito statico in dist/
 npm run print    # PDF print & play in print/out/ (serve Chrome o Edge installato)
+npm run bilanciamento   # 36.000 partite fra bot, tabelle in analisi/risultati.md
 ```
 
 `npm run print -- --anteprime` salva anche un PNG per ogni foglio in `print/out/anteprime/`. Il generatore si
@@ -88,6 +89,7 @@ src/engine/      motore: funzioni pure su uno stato serializzabile, senza React 
 src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
 src/ui/          interfaccia React (una colonna su telefono, tre sul computer)
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
+analisi/         analisi di bilanciamento: partite simulate fra bot, risultati e conclusioni
 tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo
 ```
 

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "print": "tsx print/generate.tsx"
+    "print": "tsx print/generate.tsx",
+    "bilanciamento": "tsx analisi/bilanciamento.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

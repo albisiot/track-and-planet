@@ -15,5 +15,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "print", "vite.config.ts"]
+  "include": ["src", "tests", "print", "analisi", "vite.config.ts"]
 }
