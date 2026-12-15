@@ -4,20 +4,50 @@
 import { cardDef, cardFx, planetDef } from '../engine/data';
 import { createRng, mixSeed, nextRandom, type RngHolder } from '../engine/rng';
 import {
+  LIMITE_MANO,
+  ROUND_ARMATE,
   armateDi,
   armateTotali,
   canAddArmy,
   controllore,
   forza,
   giocabile,
+  mosseBase,
   mosseLegali,
   pianetiControllati,
   pianetiSchierabili,
   presente,
   slotColonizzabili,
+  tracciatoBloccato,
 } from '../engine/rules';
+import { punteggioFine, sogliaFine } from '../engine/scoring';
 import { attore, carteRivelabili, puoRivelare } from '../engine/turn';
-import type { Choice, Command, GameState, Move, PlanetInPlay, Tracciati, TrackId } from '../engine/types';
+import {
+  TRACK_IDS,
+  type Choice,
+  type Command,
+  type GameState,
+  type Level,
+  type Move,
+  type PlanetInPlay,
+  type Tracciati,
+  type TrackId,
+} from '../engine/types';
+
+/** Regolazioni del bot. Servono all'analisi (`analisi/`) per misurare quanto vale ogni idea. */
+export interface OpzioniBot {
+  /** Peso della difesa (§11.1): quanto conta non lasciare tessere al giocatore successivo. 0 la spegne. */
+  difesa?: number;
+  /** Se il bot tiene conto delle proprie carte FINE PARTITA quando sceglie pianeti e armate. */
+  obiettivi?: boolean;
+}
+
+const PREDEFINITE: Required<OpzioniBot> = { difesa: 2, obiettivi: true };
+
+/** 1 PV nella scala della valutazione (una tessera da `pv` vale `pv * 10 + 6`). */
+const PUNTO = 10;
+/** Quanto pesa 1 PV atteso da una carta FINE PARTITA (un po' meno di 1 PV sicuro). */
+const PESO_OBIETTIVI = 8;
 
 // ---------- utilità di simulazione ----------
 
@@ -40,12 +70,6 @@ function simulaMossa(s: GameState, m: Move): GameState {
   };
 }
 
-function applicaSequenza(T: Tracciati, mosse: Move[]): Tracciati {
-  const out = { ...T };
-  for (const m of mosse) out[m.tracciato] = m.a;
-  return out;
-}
-
 /** Stima della forza di un giocatore: Σ (omini + PV dei pianeti controllati). */
 function stima(s: GameState, g: number): number {
   const omini = s.inGioco.filter((p) => p.fondatore === g).length;
@@ -56,7 +80,61 @@ function mercatoGiocabile(s: GameState, T: Tracciati = s.tracciati): string[] {
   return s.mercato.filter((id): id is string => !!id && giocabile(planetDef(id), T));
 }
 
-// ---------- valutazione (§11.1) ----------
+// ---------- obiettivi: le carte FINE PARTITA in mano ----------
+
+/**
+ * Quanto vale adesso una carta FINE PARTITA: i suoi punti se la condizione è già vera, altrimenti metà del
+ * premio in proporzione ai progressi verso la soglia (2 pianeti ECO su 2, 4 omini su 4…).
+ */
+function potenzialeFine(s: GameState, g: number, carta: string): number {
+  const punti = punteggioFine(s, g, carta);
+  const soglia = sogliaFine(s, g, carta);
+  if (!soglia || punti > 0) return punti;
+  return (soglia.premio * 0.5 * soglia.valore) / soglia.soglia;
+}
+
+function potenzialeMano(s: GameState, g: number): number {
+  let v = 0;
+  for (const c of s.giocatori[g].mano) if (cardDef(c).tipo === 'fine') v += potenzialeFine(s, g, c);
+  return v;
+}
+
+// ---------- contesto di una decisione ----------
+
+/** Quello che serve sapere del giocatore che agirà subito dopo il bot. */
+interface Prossimo {
+  /** mosse che non potrà fare per il divieto d'inversione, nella forma `MIL:2>3` */
+  vietate: Set<string>;
+  /** tracciati che resteranno bloccati durante il suo turno */
+  bloccati: Set<TrackId>;
+}
+
+interface Ctx {
+  s: GameState;
+  g: number;
+  rng: RngHolder;
+  opz: Required<OpzioniBot>;
+  /** valore di colonizzare ciascuna tessera del Mercato (per id), carte FINE comprese */
+  colonizza: Map<string, number>;
+  /** valore di schierare su ciascun pianeta in gioco, oppure null se non può riceverne a prescindere dai tracciati */
+  schiera: (number | null)[];
+  /** null se dopo il bot non gioca nessuno che possa colonizzare */
+  prossimo: Prossimo | null;
+}
+
+const chiaveMossa = (t: TrackId, da: number, a: number) => `${t}:${da}>${a}`;
+
+function prossimoGiocatore(s: GameState, g: number): Prossimo | null {
+  const n = s.giocatori.length;
+  if (g !== s.turnoDi) return null;
+  if (s.round === s.roundTotali && s.turnoDi === n - 1) return null; // ultimo turno della partita
+  const o = (g + 1) % n;
+  if (s.giocatori[o].riservaOmini <= 0) return null;
+  return {
+    vietate: new Set(s.giocatori[o].mosseTurnoPrecedente.map((m) => chiaveMossa(m.tracciato, m.a, m.da))),
+    bloccati: new Set(s.bloccoTracciati.filter((b) => b.proprietario !== o).map((b) => b.tracciato)),
+  };
+}
 
 function valoreSchiera(s: GameState, g: number, idx: number): number {
   const pip = s.inGioco[idx];
@@ -66,8 +144,46 @@ function valoreSchiera(s: GameState, g: number, idx: number): number {
   return pv * 0.8;
 }
 
-export function valutaConfigurazione(s: GameState, g: number, T: Tracciati, rng: RngHolder): number {
-  let migliore = 0;
+function contesto(s: GameState, g: number, rng: RngHolder, opz: Required<OpzioniBot>): Ctx {
+  const fine = opz.obiettivi && s.giocatori[g].mano.some((c) => cardDef(c).tipo === 'fine');
+  const prima = fine ? potenzialeMano(s, g) : 0;
+  const obiettivi = (inGioco: PlanetInPlay[]) =>
+    fine ? PESO_OBIETTIVI * (potenzialeMano({ ...s, inGioco }, g) - prima) : 0;
+
+  const colonizza = new Map<string, number>();
+  for (const id of s.mercato) {
+    if (!id) continue;
+    const nuovo: PlanetInPlay = { planetId: id, fondatore: g, armate: {} };
+    colonizza.set(id, planetDef(id).pv * 10 + 6 + obiettivi([...s.inGioco, nuovo]));
+  }
+  const schiera = s.inGioco.map((pip, i) => {
+    if (!canAddArmy(s, i, g, false)) return null;
+    const dopo = s.inGioco.slice();
+    dopo[i] = conArmate(pip, { [g]: 1 });
+    return valoreSchiera(s, g, i) + obiettivi(dopo);
+  });
+  return { s, g, rng, opz, colonizza, schiera, prossimo: opz.difesa > 0 ? prossimoGiocatore(s, g) : null };
+}
+
+/** PV controllati + carte FINE PARTITA (se il bot ne tiene conto) con i pianeti in gioco dati. */
+function patrimonio(ctx: Ctx, inGioco: PlanetInPlay[]): number {
+  const s = { ...ctx.s, inGioco };
+  const pv = pianetiControllati(s, ctx.g).reduce((a, p) => a + planetDef(p.planetId).pv, 0);
+  return pv + (ctx.opz.obiettivi ? potenzialeMano(s, ctx.g) : 0);
+}
+
+// ---------- valutazione (§11.1) ----------
+
+interface Azione {
+  chiave: string;
+  valore: number;
+  omino: boolean;
+}
+
+/** Le azioni di plancia che la Configurazione T renderebbe possibili. */
+function azioniCon(ctx: Ctx, T: Tracciati): { azioni: Azione[]; flessibilita: number; regalo: number } {
+  const { s, g } = ctx;
+  const azioni: Azione[] = [];
   let flessibilita = 0;
   let regalo = 0;
   const haOmini = s.giocatori[g].riservaOmini > 0;
@@ -77,56 +193,155 @@ export function valutaConfigurazione(s: GameState, g: number, T: Tracciati, rng:
     if (!giocabile(p, T)) continue;
     regalo += p.pv * 0.35;
     if (haOmini) {
-      migliore = Math.max(migliore, p.pv * 10 + 6);
+      azioni.push({ chiave: id, valore: ctx.colonizza.get(id)!, omino: true });
       flessibilita += 1.2;
     }
   }
-  if (s.round >= 3 && !s.bloccoNavale) {
-    s.inGioco.forEach((pip, i) => {
-      if (!canAddArmy(s, i, g, false) || !giocabile(planetDef(pip.planetId), T)) return;
-      migliore = Math.max(migliore, valoreSchiera(s, g, i));
+  if (s.round >= ROUND_ARMATE && !s.bloccoNavale) {
+    ctx.schiera.forEach((v, i) => {
+      if (v === null || !giocabile(planetDef(s.inGioco[i].planetId), T)) return;
+      azioni.push({ chiave: `#${i}`, valore: v, omino: false });
       flessibilita += 0.5;
     });
   }
-  return migliore + flessibilita - 0.5 * regalo + nextRandom(rng) * 0.9;
+  return { azioni, flessibilita, regalo };
+}
+
+/** Le `k` azioni di valore più alto, con gli omini e le armate che il bot ha davvero in riserva. */
+function migliori(ctx: Ctx, azioni: Azione[], k: number, escluse: string[] = []) {
+  const p = ctx.s.giocatori[ctx.g];
+  const ordinate = azioni.slice().sort((a, b) => b.valore - a.valore);
+  let somma = 0;
+  let omini = 0;
+  let armate = 0;
+  const prese: string[] = [];
+  for (const a of ordinate) {
+    if (prese.length >= k) break;
+    if (escluse.includes(a.chiave)) continue;
+    if (a.omino ? omini >= p.riservaOmini : armate >= p.riservaArmate) continue;
+    if (a.omino) omini++;
+    else armate++;
+    somma += a.valore;
+    prese.push(a.chiave);
+  }
+  return { somma, prese };
+}
+
+/** Vero se il giocatore successivo può rendere giocabile la tessera `id` con le sue 2 mosse. */
+function raggiungibile(pr: Prossimo, id: string, T: Tracciati): boolean {
+  let passi = 0;
+  for (const r of planetDef(id).requisiti) {
+    const v = T[r.tracciato];
+    const meta = r.op === '=' ? r.valore : r.op === '>=' ? Math.max(v, r.valore) : Math.min(v, r.valore);
+    if (meta === v) continue;
+    if (pr.bloccati.has(r.tracciato)) return false;
+    const dir = meta > v ? 1 : -1;
+    for (let x = v; x !== meta; x += dir) {
+      if (++passi > 2 || pr.vietate.has(chiaveMossa(r.tracciato, x, x + dir))) return false;
+    }
+  }
+  return true;
+}
+
+/** PV della tessera migliore che il giocatore successivo potrà colonizzare, esclusa quella che prende il bot. */
+function minaccia(ctx: Ctx, T: Tracciati, prese: string[]): number {
+  if (!ctx.prossimo) return 0;
+  let max = 0;
+  for (const id of ctx.s.mercato) {
+    if (!id || prese.includes(id)) continue;
+    const pv = planetDef(id).pv;
+    if (pv > max && raggiungibile(ctx.prossimo, id, T)) max = pv;
+  }
+  return ctx.opz.difesa * max;
+}
+
+/**
+ * Valore della Configurazione T se il bot potrà fare `k` azioni di plancia. La difesa conta solo se il bot
+ * agisce: quando non può prendere nulla non spreca il turno a fare ostruzione (fra bot che si bloccano a
+ * vicenda le partite si fermerebbero).
+ */
+function valuta(ctx: Ctx, T: Tracciati, k: number): { valore: number; prese: string[] } {
+  const { azioni, flessibilita, regalo } = azioniCon(ctx, T);
+  const { somma, prese } = migliori(ctx, azioni, k);
+  const difesa = prese.length ? minaccia(ctx, T, prese) : 0;
+  const valore = somma + flessibilita - 0.5 * regalo - difesa + nextRandom(ctx.rng) * 0.9;
+  return { valore, prese };
 }
 
 // ---------- Fase A (§11.2) ----------
 
-function sceltaMovimento(s: GameState, g: number, rng: RngHolder): Command {
-  const { mosse } = mosseLegali(s);
-  let best = -Infinity;
-  let scelta = mosse[0];
-  for (const m1 of mosse) {
-    const s1 = simulaMossa(s, m1);
-    let v = -Infinity;
-    if (s.mosseRimaste >= 2) {
-      const seconde = mosseLegali(s1).mosse;
-      if (!seconde.length) v = valutaConfigurazione(s, g, s1.tracciati, rng);
-      for (const m2 of seconde) v = Math.max(v, valutaConfigurazione(s, g, simulaMossa(s1, m2).tracciati, rng));
-    } else v = valutaConfigurazione(s, g, s1.tracciati, rng);
-    if (v > best) {
-      best = v;
-      scelta = m1;
+/** Valore dello stato `st` a mosse finite, contando Doppio mandato e Riforma se sono attivi. */
+function valoreFinale(ctx: Ctx, st: GameState): number {
+  const r = valuta(ctx, st.tracciati, Math.max(1, st.azioniPlanciaMax - st.azioniPlanciaUsate));
+  if (!st.riformaInSospeso) return r.valore;
+  // Riforma: dopo la Fase B un'altra mossa; se apre un match, un'azione in più
+  let extra = 0;
+  for (const m of mosseLegali(st).mosse) {
+    const T = { ...st.tracciati, [m.tracciato]: m.a };
+    extra = Math.max(extra, migliori(ctx, azioniCon(ctx, T).azioni, 1, r.prese).somma);
+  }
+  return r.valore + extra;
+}
+
+/** Tutti gli stati raggiungibili con le mosse che restano (al massimo 3). */
+function foglie(st: GameState, d: number): GameState[] {
+  const mosse = d > 0 ? mosseLegali(st).mosse : [];
+  if (!mosse.length) return [st];
+  return mosse.flatMap((m) => foglie(simulaMossa(st, m), d - 1));
+}
+
+/** La sequenza di mosse migliore del turno: il suo valore e la prima mossa da fare. */
+function migliorSequenza(ctx: Ctx, st: GameState): { valore: number; prima: Move | null } {
+  const d = Math.min(st.mosseRimaste, 3);
+  const mosse = d > 0 ? mosseLegali(st).mosse : [];
+  if (!mosse.length) return { valore: valoreFinale(ctx, st), prima: null };
+  let valore = -Infinity;
+  let prima: Move | null = null;
+  for (const m of mosse) {
+    for (const f of foglie(simulaMossa(st, m), d - 1)) {
+      const v = valoreFinale(ctx, f);
+      if (v > valore) {
+        valore = v;
+        prima = m;
+      }
     }
   }
-  return { tipo: 'muovi', tracciato: scelta.tracciato, direzione: (scelta.a - scelta.da) as 1 | -1 };
+  return { valore, prima };
+}
+
+/** Valore del turno a partire da uno stato modificato da una carta o da una scelta. */
+function valoreDopo(ctx: Ctx, st: GameState): number {
+  return migliorSequenza(contesto(st, ctx.g, ctx.rng, ctx.opz), st).valore;
+}
+
+function sceltaMovimento(ctx: Ctx): Command {
+  const m = migliorSequenza(ctx, ctx.s).prima ?? mosseLegali(ctx.s).mosse[0];
+  return { tipo: 'muovi', tracciato: m.tracciato, direzione: (m.a - m.da) as 1 | -1 };
+}
+
+/** Nessuna Configurazione raggiungibile in questo turno apre un'azione di plancia. */
+function nessunaAzione(ctx: Ctx): boolean {
+  return foglie(ctx.s, Math.min(ctx.s.mosseRimaste, 3)).every((f) => azioniCon(ctx, f.tracciati).azioni.length === 0);
 }
 
 // ---------- Fase B (§11.3) ----------
 
-function sceltaFaseB(s: GameState, g: number): Command {
-  let best = -Infinity;
+function sceltaFaseB(ctx: Ctx): Command {
+  const { s, g } = ctx;
+  const T = s.tracciati;
+  // con Sussidi attivi, restare senza azioni vale 2 carte
+  let best = s.sussidiAttivi && s.azioniPlanciaUsate === 0 ? 2 * PUNTO - minaccia(ctx, T, []) : -Infinity;
   let cmd: Command = { tipo: 'passaFaseB' };
   for (const slot of slotColonizzabili(s, g)) {
-    const v = planetDef(s.mercato[slot]!).pv * 10 + 6;
+    const id = s.mercato[slot]!;
+    const v = ctx.colonizza.get(id)! - minaccia(ctx, T, [id]);
     if (v > best) {
       best = v;
       cmd = { tipo: 'coloniza', slotMercato: slot };
     }
   }
   for (const i of pianetiSchierabili(s, g)) {
-    const v = valoreSchiera(s, g, i);
+    const v = (ctx.schiera[i] ?? 0) - minaccia(ctx, T, []);
     if (v > best) {
       best = v;
       cmd = { tipo: 'schiera', pianetaIndex: i };
@@ -135,20 +350,91 @@ function sceltaFaseB(s: GameState, g: number): Command {
   return cmd;
 }
 
+// ---------- effetti sulle armate ----------
+
+/** Spostamenti possibili di un'armata (Trasferimento di truppe) e quanto rendono, in PV × 10. */
+function trasferimenti(ctx: Ctx): { da: number; a: number; guadagno: number }[] {
+  const { s, g } = ctx;
+  const prima = patrimonio(ctx, s.inGioco);
+  const out: { da: number; a: number; guadagno: number }[] = [];
+  s.inGioco.forEach((pip, da) => {
+    if (armateDi(pip, g) < 1) return;
+    const senza = s.inGioco.slice();
+    senza[da] = conArmate(pip, { [g]: -1 });
+    const giocatori = s.giocatori.map((p) => (p.id === g ? { ...p, riservaArmate: p.riservaArmate + 1 } : p));
+    const tmp = { ...s, inGioco: senza, giocatori };
+    senza.forEach((_, a) => {
+      if (a === da || !canAddArmy(tmp, a, g, false)) return;
+      const dopo = senza.slice();
+      dopo[a] = conArmate(senza[a], { [g]: 1 });
+      out.push({ da, a, guadagno: PUNTO * (patrimonio(ctx, dopo) - prima) });
+    });
+  });
+  return out;
+}
+
+/** Quanto rende piazzare 1 armata del bot sul pianeta `idx`, in PV × 10. */
+function rendePiazzare(ctx: Ctx, idx: number): number {
+  const dopo = ctx.s.inGioco.slice();
+  dopo[idx] = conArmate(dopo[idx], { [ctx.g]: 1 });
+  return PUNTO * (patrimonio(ctx, dopo) - patrimonio(ctx, ctx.s.inGioco));
+}
+
 // ---------- rivelazione (§11.4) ----------
 
-function superaTest(s: GameState, g: number, carta: string, rng: RngHolder): boolean {
-  const fx = cardFx(carta);
+function vertice(T: Tracciati): Tracciati {
+  const out = { ...T };
+  for (const t of TRACK_IDS) {
+    if (out[t] === 1) out[t] = 2;
+    else if (out[t] === 5) out[t] = 4;
+  }
+  return out;
+}
+
+/** Gli stati che una carta sui tracciati o sulle azioni può produrre, con le opzioni che offre il motore. */
+function alternative(s: GameState, g: number, fx: string): GameState[] {
+  const liberi = TRACK_IDS.filter((t) => !tracciatoBloccato(s, t));
+  switch (fx) {
+    case 'congiuntura':
+      return [{ ...s, mosseRimaste: s.mosseRimaste + 1 }];
+    case 'doppio':
+      return [{ ...s, azioniPlanciaMax: Math.max(s.azioniPlanciaMax, 2) }];
+    case 'riforma':
+      return [{ ...s, riformaInSospeso: true }];
+    case 'vertice':
+      return [{ ...s, tracciati: vertice(s.tracciati) }];
+    case 'rivoluzione':
+      return mosseBase(s).map((m) => simulaMossa(s, m));
+    case 'ambasciata':
+      return mosseLegali(s).mosse.map((m) => simulaMossa(s, m));
+    case 'propaganda':
+      return mosseLegali(s).mosse.flatMap((m) => {
+        const fin = 2 * m.a - m.da;
+        if (fin < 1 || fin > 5) return [];
+        return [simulaMossa(simulaMossa(s, m), { tracciato: m.tracciato, da: m.a, a: fin as Level })];
+      });
+    case 'elezioni':
+      return liberi.filter((t) => s.tracciati[t] !== 3).map((t) => ({ ...s, tracciati: { ...s.tracciati, [t]: 3 } }));
+    case 'colpo': {
+      const out: GameState[] = [];
+      for (const i of liberi)
+        for (const j of liberi)
+          if (i < j && s.tracciati[i] !== s.tracciati[j])
+            out.push({ ...s, tracciati: { ...s.tracciati, [i]: s.tracciati[j], [j]: s.tracciati[i] } });
+      return out;
+    }
+    case 'crisi':
+      return liberi.map((t) => ({ ...s, bloccoTracciati: [...s.bloccoTracciati, { tracciato: t, proprietario: g }] }));
+    default:
+      return [];
+  }
+}
+
+/** Carte valutate con la tabella fissa della §11.4: vero se la situazione le rende utili. */
+function superaTest(s: GameState, g: number, fx: string, rng: RngHolder): boolean {
   const giocabili = mercatoGiocabile(s).length;
   const avv = s.giocatori.map((p) => p.id).filter((o) => o !== g);
   switch (fx) {
-    case 'segreto':
-    case 'congiuntura':
-      return true;
-    case 'doppio':
-      return giocabili >= 2;
-    case 'mobilitazione':
-      return s.inGioco.some((pip, i) => canAddArmy(s, i, g, false) && conquista(s, g, pip, { [g]: 1 }));
     case 'esproprio':
       return s.inGioco.some(
         (pip, i) =>
@@ -173,15 +459,9 @@ function superaTest(s: GameState, g: number, carta: string, rng: RngHolder): boo
       return s.inGioco.some(
         (pip, i) => planetDef(pip.planetId).pv >= 3 && forza(pip, g) === 0 && canAddArmy(s, i, g, false),
       );
-    case 'rivoluzione':
-    case 'propaganda':
-    case 'elezioni':
-    case 'colpo':
     case 'rotte':
     case 'censimento':
       return giocabili === 0 && s.round >= 2;
-    case 'ambasciata':
-      return giocabili === 0;
     case 'corsa':
       return giocabili >= 1;
     case 'navale':
@@ -192,8 +472,6 @@ function superaTest(s: GameState, g: number, carta: string, rng: RngHolder): boo
       return nextRandom(rng) < 0.4;
     case 'embargo':
       return nextRandom(rng) < 0.35;
-    case 'crisi':
-      return s.round >= 3 && nextRandom(rng) < 0.5;
     case 'alleanza':
       return nextRandom(rng) < 0.3;
     case 'trattato':
@@ -203,9 +481,49 @@ function superaTest(s: GameState, g: number, carta: string, rng: RngHolder): boo
   }
 }
 
-function cartaDaRivelare(s: GameState, g: number, rng: RngHolder): string | null {
-  for (const c of carteRivelabili(s)) if (superaTest(s, g, c, rng)) return c;
-  return null;
+const A_CASO = new Set(['navale', 'esplorativa', 'sabotaggio', 'embargo', 'alleanza', 'trattato']);
+
+/** Guadagno atteso (PV × 10, già tolto il costo della carta) di rivelare `carta` adesso. ≤ 0: tenerla. */
+function guadagno(ctx: Ctx, carta: string, base: () => number): number {
+  const { s, g } = ctx;
+  const fx = cardFx(carta);
+  // una SUBITO coperta vale 1 PV a fine partita; con la mano piena una carta andrebbe scartata comunque
+  const costo = s.giocatori[g].mano.length >= LIMITE_MANO ? 3 : PUNTO;
+  const alt = alternative(s, g, fx);
+  if (alt.length) {
+    const meglio = Math.max(...alt.map((st) => valoreDopo(ctx, st))) - base() - costo;
+    return fx === 'ambasciata' ? meglio + costo - 2 : meglio; // Ambasciata fa pescare: la carta si ripaga
+  }
+  switch (fx) {
+    case 'segreto':
+      return PUNTO; // da 1 PV coperta a 2 PV scoperta
+    case 'sussidi':
+      return nessunaAzione(ctx) ? 6 : 0; // 2 carte al posto di 1, se il turno non offre azioni
+    case 'spionaggio':
+      return s.giocatori[g].mano.length >= LIMITE_MANO ? 2 : 0; // con la mano piena è un filtro gratuito
+    case 'truppe':
+      return Math.max(0, ...trasferimenti(ctx).map((t) => t.guadagno)) - costo;
+    case 'mobilitazione':
+      return Math.max(0, ...s.inGioco.map((_, i) => (canAddArmy(s, i, g, false) ? rendePiazzare(ctx, i) : 0))) - costo;
+    default:
+      if (!superaTest(s, g, fx, ctx.rng)) return 0;
+      return A_CASO.has(fx) ? 3 : fx === 'rotte' || fx === 'censimento' ? 8 : 12;
+  }
+}
+
+function cartaDaRivelare(ctx: Ctx): string | null {
+  let base: number | undefined;
+  const turno = () => (base ??= migliorSequenza(ctx, ctx.s).valore);
+  let scelta: string | null = null;
+  let meglio = 0;
+  for (const c of carteRivelabili(ctx.s)) {
+    const v = guadagno(ctx, c, turno);
+    if (v > meglio) {
+      meglio = v;
+      scelta = c;
+    }
+  }
+  return scelta;
 }
 
 // ---------- scelte dentro gli effetti (§11.5) ----------
@@ -223,7 +541,8 @@ function argmax<T>(items: T[], score: (x: T, i: number) => number): number {
   return bi;
 }
 
-function sceltaBot(s: GameState, c: Choice, rng: RngHolder): number {
+function sceltaBot(ctx: Ctx, c: Choice): number {
+  const { s } = ctx;
   const g = c.giocatore;
   const n = s.giocatori.length;
   const dati = c.opzioni.map((o) => o.dati as any);
@@ -233,47 +552,44 @@ function sceltaBot(s: GameState, c: Choice, rng: RngHolder): number {
       return 0;
 
     case 'mossa':
-      return argmax(dati, (d: { mosse: Move[] }) => valutaConfigurazione(s, g, applicaSequenza(s.tracciati, d.mosse), rng));
+      return argmax(dati, (d: { mosse: Move[] }) => valoreDopo(ctx, d.mosse.reduce(simulaMossa, s)));
 
     case 'tracciato':
       if (c.azione === 'elezioni')
         return argmax(dati, (d: { tracciato: TrackId }) =>
-          valutaConfigurazione(s, g, { ...s.tracciati, [d.tracciato]: 3 }, rng),
+          valoreDopo(ctx, { ...s, tracciati: { ...s.tracciati, [d.tracciato]: 3 } }),
         );
-      // Crisi: il tracciato citato dal maggior numero di tessere del Mercato
+      // Crisi: il blocco che rende di più fra il proprio turno e la difesa
       return argmax(dati, (d: { tracciato: TrackId }) =>
-        s.mercato.filter((id) => id && planetDef(id).requisiti.some((r) => r.tracciato === d.tracciato)).length,
+        valoreDopo(ctx, { ...s, bloccoTracciati: [...s.bloccoTracciati, { tracciato: d.tracciato, proprietario: g }] }),
       );
 
     case 'scambioTracciati':
       return argmax(dati, (d: { i: TrackId; j: TrackId }) =>
-        valutaConfigurazione(s, g, { ...s.tracciati, [d.i]: s.tracciati[d.j], [d.j]: s.tracciati[d.i] }, rng),
+        valoreDopo(ctx, { ...s, tracciati: { ...s.tracciati, [d.i]: s.tracciati[d.j], [d.j]: s.tracciati[d.i] } }),
       );
 
     case 'pianeta': {
-      if (c.azione === 'truppeDa') {
-        // prima una partenza dove togliere l'armata non fa perdere il controllo, poi il PV più basso
+      const pv = (idx: number) => planetDef(s.inGioco[idx].planetId).pv;
+      if (c.azione === 'truppeDa' || c.azione === 'truppeA') {
+        const da = c.azione === 'truppeA' ? (c.ctx as { da: number }).da : null;
+        const tr = trasferimenti(ctx);
         return argmax(dati, (d: { idx: number }) => {
-          const pip = s.inGioco[d.idx];
-          const perde = controllore(pip, n) === g && controllore(conArmate(pip, { [g]: -1 }), n) !== g;
-          return (perde ? 0 : 100) - planetDef(pip.planetId).pv;
+          const qui = tr.filter((t) => (da === null ? t.da === d.idx : t.da === da && t.a === d.idx));
+          // a parità: parte dal pianeta che vale meno, arriva su quello che vale di più
+          return Math.max(-1e6, ...qui.map((t) => t.guadagno)) + (da === null ? -pv(d.idx) : pv(d.idx)) * 0.01;
         });
       }
       if (c.azione === 'rivolta') {
         return argmax(dati, (d: { idx: number }) => {
           const pip = s.inGioco[d.idx];
-          const pv = planetDef(pip.planetId).pv;
           const azzerato = { ...pip, armate: {} };
-          if (controllore(pip, n) !== g && controllore(azzerato, n) === g) return 1000 + pv;
+          if (controllore(pip, n) !== g && controllore(azzerato, n) === g) return 1000 + pv(d.idx);
           return armateTotali(pip) - 2 * armateDi(pip, g);
         });
       }
-      // piazzamento di un'armata: dove conquista il controllo, altrimenti il PV più alto
-      return argmax(dati, (d: { idx: number }) => {
-        const pip = s.inGioco[d.idx];
-        const pv = planetDef(pip.planetId).pv;
-        return (conquista(s, g, pip, { [g]: 1 }) ? 100 : 0) + pv;
-      });
+      // piazzamento di un'armata: dove rende di più (controllo e carte FINE), poi il PV più alto
+      return argmax(dati, (d: { idx: number }) => rendePiazzare(ctx, d.idx) + pv(d.idx));
     }
 
     case 'pianetaAvversario':
@@ -296,19 +612,21 @@ function sceltaBot(s: GameState, c: Choice, rng: RngHolder): number {
       });
 
     case 'scarto':
-      // prima le SUBITO generiche, poi le FINE, mai Segreto di stato
+      // prima le SUBITO generiche, poi le FINE (la meno promettente), mai Segreto di stato
       return argmax(dati, (d: { carta: string }, i) => {
         const fx = cardFx(d.carta);
-        const pri = fx === 'segreto' ? 0 : cardDef(d.carta).tipo === 'subito' ? 2 : 1;
-        return pri * 100 - i;
+        const fine = cardDef(d.carta).tipo === 'fine';
+        const pri = fx === 'segreto' ? 0 : fine ? 1 : 2;
+        return pri * 100 - (fine ? potenzialeFine(s, g, d.carta) * 10 : 0) - i * 0.01;
       });
 
     case 'carta':
-      // da tenere: prima Segreto di stato, poi le FINE, poi le SUBITO
+      // da tenere: prima Segreto di stato, poi le FINE (la più promettente), poi le SUBITO
       return argmax(dati, (d: { carta: string }, i) => {
         const fx = cardFx(d.carta);
-        const pri = fx === 'segreto' ? 3 : cardDef(d.carta).tipo === 'fine' ? 2 : 1;
-        return pri * 100 - i;
+        const fine = cardDef(d.carta).tipo === 'fine';
+        const pri = fx === 'segreto' ? 3 : fine ? 2 : 1;
+        return pri * 100 + (fine ? potenzialeFine(s, g, d.carta) * 10 : 0) - i * 0.01;
       });
   }
   return 0;
@@ -316,19 +634,24 @@ function sceltaBot(s: GameState, c: Choice, rng: RngHolder): number {
 
 // ---------- ingresso ----------
 
-/** Il comando che il bot sceglie nello stato dato (deterministico a parità di stato). */
-export function botCommand(s: GameState): Command {
+/** Il comando che il bot sceglie nello stato dato (deterministico a parità di stato e di opzioni). */
+export function botCommand(s: GameState, opzioni: OpzioniBot = {}): Command {
   const g = attore(s);
   if (g === null) throw new Error('La partita è finita: il bot non ha nulla da fare.');
   const rng = createRng(mixSeed(s.seed, s.rng, s.comandi, g));
-  if (s.sceltaInSospeso) return { tipo: 'scegli', valore: sceltaBot(s, s.sceltaInSospeso, rng) };
+  const opz: Required<OpzioniBot> = {
+    difesa: opzioni.difesa ?? PREDEFINITE.difesa,
+    obiettivi: opzioni.obiettivi ?? PREDEFINITE.obiettivi,
+  };
+  const ctx = contesto(s, g, rng, opz);
+  if (s.sceltaInSospeso) return { tipo: 'scegli', valore: sceltaBot(ctx, s.sceltaInSospeso) };
   if (s.fase === 'A') {
     if (puoRivelare(s)) {
-      const c = cartaDaRivelare(s, g, rng);
+      const c = cartaDaRivelare(ctx);
       if (c) return { tipo: 'rivela', cartaId: c };
     }
-    return sceltaMovimento(s, g, rng);
+    return sceltaMovimento(ctx);
   }
-  if (s.fase === 'B') return sceltaFaseB(s, g);
+  if (s.fase === 'B') return sceltaFaseB(ctx);
   throw new Error(`Il bot non sa agire nella fase ${s.fase}`);
 }

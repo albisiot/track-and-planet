@@ -18,13 +18,24 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 
 **15 dicembre 2026, sera**
 
+- **Bot più forte.**
+  - Quando colonizza, sceglie i movimenti che non ti lasciano a portata un pianeta migliore. Quando invece non può
+    prendere nulla, non perde il turno a sbarrarti la strada: così anche le partite fra soli bot restano vivaci.
+  - Usa tutte le carte, comprese le cinque che prima non giocava mai (Trasferimento di truppe, Spionaggio,
+    Sussidi, Riforma, Vertice galattico). Rivela una carta solo se nel turno gli rende più del punto che vale
+    tenerla coperta.
+  - Sceglie pianeti e armate anche in base alle carte FINE PARTITA che ha in mano.
+  - Contro il bot di prima vince l'82% delle partite a 2 giocatori, il 56% a 3 e il 41% a 4 (a parità di forza
+    sarebbero il 50, il 33 e il 25%). Con avversari più forti conta di più chi comincia: l'analisi di bilanciamento
+    propone come compensarlo.
 - **Anteprima delle mosse.** Durante la Fase A ogni tessera del Mercato dice con quali movimenti di questo turno
   puoi colonizzarla (per esempio «Combacia con ▲ ECO ▼ DIP»), oppure che è fuori portata. Dal round 3 lo stesso
   vale per i pianeti in gioco dove potrai schierare. Al computer, passando il mouse su una freccia, le tessere che
   quella mossa fa combaciare si contornano di verde. Si spegne con la casella «Anteprima delle mosse».
 - **Annulla movimento.** Finché hai solo mosso gli indicatori puoi tornare indietro, un movimento alla volta, anche
   quando è già cominciata la Fase B (al computer anche con Ctrl+Z).
-- **Analisi di bilanciamento** in [analisi/](analisi/): 36.000 partite fra bot, con conclusioni e proposte.
+- **Analisi di bilanciamento** in [analisi/](analisi/): 36.000 partite fra bot, con conclusioni e proposte (rifatta
+  col bot nuovo).
 
 **15 dicembre 2026**
 
@@ -101,7 +112,7 @@ src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
 src/ui/          interfaccia React (una colonna su telefono, tre sul computer); anteprima.ts calcola l'anteprima
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 analisi/         analisi di bilanciamento: partite simulate fra bot, risultati e conclusioni
-tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo, anteprima
+tests/           regole, 28 carte SUBITO, punteggio, bot, 12 partite complete fra bot, determinismo, anteprima
 ```
 
 Il motore espone un'API a comandi (`applyCommand(stato, comando)`) e rifiuta le mosse illegali senza toccare lo

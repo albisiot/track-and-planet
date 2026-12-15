@@ -24,31 +24,73 @@ export interface Risultato {
 const conRequisito = (pips: PlanetInPlay[], t: TrackId) =>
   pips.filter((p) => planetDef(p.planetId).requisiti.some((r) => r.tracciato === t)).length;
 
-/** Punti di una carta FINE PARTITA per il giocatore `g` (§9, specifica puntuale). */
-export function punteggioFine(s: GameState, g: number, cartaId: string): number {
-  const n = s.giocatori.length;
+/** Progresso verso la soglia di una carta FINE PARTITA "a soglia": `premio` PV se `valore >= soglia`. */
+export interface Soglia {
+  valore: number;
+  soglia: number;
+  premio: number;
+}
+
+/**
+ * Per le carte a soglia restituisce a che punto è il giocatore `g`; null per le carte che contano in
+ * modo lineare (Flotta, Fortezza, Rete) o che dipendono dagli altri (Corona, Modello, Simbolica).
+ * È l'unica definizione delle soglie: la usano sia il punteggio sia il bot.
+ */
+export function sogliaFine(s: GameState, g: number, cartaId: string): Soglia | null {
   const ctrl = pianetiControllati(s, g);
-  const armate = s.inGioco.reduce((a, p) => a + armateDi(p, g), 0);
-  const omini = s.inGioco.filter((p) => p.fondatore === g).length;
   const id = cardDef(cartaId).fx ?? cardDef(cartaId).id;
+  const coppia = (t: TrackId): Soglia => ({ valore: conRequisito(ctrl, t), soglia: 2, premio: 2 });
 
   switch (id) {
     case 'egemonia':
-      return conRequisito(ctrl, 'MIL') >= 2 ? 2 : 0;
+      return coppia('MIL');
     case 'commercio':
-      return conRequisito(ctrl, 'ECO') >= 2 ? 2 : 0;
+      return coppia('ECO');
     case 'rinascimento':
-      return conRequisito(ctrl, 'CUL') >= 2 ? 2 : 0;
+      return coppia('CUL');
     case 'trionfo':
-      return conRequisito(ctrl, 'DIP') >= 2 ? 2 : 0;
+      return coppia('DIP');
     case 'custodi':
-      return conRequisito(ctrl, 'NAT') >= 2 ? 2 : 0;
+      return coppia('NAT');
     case 'culla':
-      return conRequisito(ctrl, 'SCI') >= 2 ? 2 : 0;
+      return coppia('SCI');
+    case 'espansione':
+      return { valore: s.inGioco.filter((p) => p.fondatore === g).length, soglia: 4, premio: 2 };
+    case 'minore':
+      return { valore: ctrl.filter((p) => planetDef(p.planetId).pv <= 2).length, soglia: 3, premio: 2 };
+    case 'equilibrio': {
+      const t = new Set<TrackId>();
+      for (const p of ctrl) for (const r of planetDef(p.planetId).requisiti) t.add(r.tracciato);
+      return { valore: t.size, soglia: 4, premio: 3 };
+    }
+    case 'contatto':
+      return { valore: s.inGioco.filter((p) => presente(p, g)).length, soglia: 5, premio: 2 };
+    case 'concordia':
+      return {
+        valore: ctrl.filter((p) => s.giocatori.every((o) => o.id === g || forza(p, o.id) === 0)).length,
+        soglia: 2,
+        premio: 2,
+      };
+    case 'totale':
+      return { valore: ctrl.length, soglia: 4, premio: 4 };
+    default:
+      return null;
+  }
+}
+
+/** Punti di una carta FINE PARTITA per il giocatore `g` (§9, specifica puntuale). */
+export function punteggioFine(s: GameState, g: number, cartaId: string): number {
+  const soglia = sogliaFine(s, g, cartaId);
+  if (soglia) return soglia.valore >= soglia.soglia ? soglia.premio : 0;
+
+  const n = s.giocatori.length;
+  const ctrl = pianetiControllati(s, g);
+  const armate = s.inGioco.reduce((a, p) => a + armateDi(p, g), 0);
+  const id = cardDef(cartaId).fx ?? cardDef(cartaId).id;
+
+  switch (id) {
     case 'flotta':
       return Math.floor(armate / 2);
-    case 'espansione':
-      return omini >= 4 ? 2 : 0;
     case 'simbolica': {
       const tot = (p: PlanetInPlay) => Object.values(p.armate).reduce((a, b) => a + b, 0);
       const M = Math.max(0, ...s.inGioco.map(tot));
@@ -57,28 +99,15 @@ export function punteggioFine(s: GameState, g: number, cartaId: string): number 
     }
     case 'fortezza':
       return s.inGioco.filter((p) => armateDi(p, g) === 2).length;
-    case 'minore':
-      return ctrl.filter((p) => planetDef(p.planetId).pv <= 2).length >= 3 ? 2 : 0;
     case 'corona':
       return ctrl.some((p) => planetDef(p.planetId).pv >= 4) ? 3 : 0;
-    case 'equilibrio': {
-      const t = new Set<TrackId>();
-      for (const p of ctrl) for (const r of planetDef(p.planetId).requisiti) t.add(r.tracciato);
-      return t.size >= 4 ? 3 : 0;
-    }
     case 'rete':
       return Math.floor(ctrl.length / 2);
-    case 'contatto':
-      return s.inGioco.filter((p) => presente(p, g)).length >= 5 ? 2 : 0;
     case 'modello': {
       if (!s.inGioco.length) return 0;
       const V = Math.max(...s.inGioco.map((p) => planetDef(p.planetId).pv));
       return ctrl.some((p) => planetDef(p.planetId).pv === V) ? 3 : 0;
     }
-    case 'concordia':
-      return ctrl.filter((p) => s.giocatori.every((o) => o.id === g || forza(p, o.id) === 0)).length >= 2 ? 2 : 0;
-    case 'totale':
-      return ctrl.length >= 4 ? 4 : 0;
     default:
       throw new Error(`Carta FINE PARTITA senza punteggio: ${cartaId}`);
   }

@@ -596,71 +596,95 @@ numero di carte in mano altrui) e la propria mano. Non legge le mani avversarie 
 Data una Configurazione ipotetica `T`, il valore per il bot `p` è:
 
 ```
-valore(T) = miglioreAzione(T) + flessibilità(T) − regalo(T) + rumore
+valore(T) = miglioreAzione(T) + flessibilità(T) − regalo(T) − difesa(T) + rumore
 ```
 
-- `miglioreAzione` = massimo fra:
-  - per ogni tessera del Mercato giocabile con `T`: `pv * 10 + 6`
+- `miglioreAzione` = somma delle `k` azioni di valore più alto fra quelle possibili con `T` (`k` = azioni di
+  plancia del turno: 1, oppure 2 con Doppio mandato; colonizzare richiede un omino in riserva, schierare
+  un'armata in riserva):
+  - per ogni tessera del Mercato giocabile con `T`: `pv * 10 + 6 + obiettivi`
   - per ogni pianeta in gioco dove potrebbe schierare (se round ≥ 3 e nessun blocco navale):
     `pv * 9` se l'armata gli **fa conquistare** il controllo che non aveva, `pv * 2.2` se lo
-    consolida, `pv * 0.8` altrimenti
+    consolida, `pv * 0.8` altrimenti, sempre `+ obiettivi`
+- `obiettivi` = 8 × quanto l'azione fa crescere il potenziale delle carte FINE PARTITA che il bot ha in
+  mano. Il potenziale di una carta è il suo punteggio se la condizione è già vera; per le carte a soglia
+  (2 pianeti con un requisito ECO, 4 omini, 4 pianeti controllati…) è altrimenti metà del premio in
+  proporzione ai progressi (1 pianeta ECO su 2 → metà di metà del premio)
 - `flessibilità` = 1.2 per ogni tessera del Mercato giocabile + 0.5 per ogni pianeta in gioco su cui
   potrebbe schierare (misura quante porte restano aperte)
 - `regalo` = 0.5 × Σ (pv × 0.35) sulle tessere del Mercato che `T` rende giocabili — penalizza le
   configurazioni che servono anche agli altri
+- `difesa` = 2 × pv della tessera migliore che il **giocatore successivo** potrà rendere giocabile con le
+  sue 2 mosse partendo da `T` (contando il suo divieto d'inversione e i tracciati che resteranno bloccati),
+  escluse quelle che il bot prende in questo turno. Conta **solo se il bot fa almeno un'azione** con `T`:
+  quando non può prendere nulla non spreca il turno a fare ostruzione (fra bot che si bloccano a vicenda
+  le partite si fermerebbero). Vale 0 se il successivo non ha omini o se dopo il bot la partita finisce
 - `rumore` = valore casuale in [0, 0.9), per evitare bot identici e prevedibili
 
 ### 11.2 Fase A
 
-Enumera tutte le sequenze di 2 mosse legali (al massimo 12 × 12 = 144, praticamente istantaneo),
-valuta la Configurazione risultante e sceglie la migliore. Se dopo la prima mossa non esiste una
-seconda mossa legale, valuta la configurazione a una mossa sola.
+Enumera tutte le sequenze legali delle mosse che restano nel turno (2, oppure 3 con Congiuntura
+favorevole: al massimo 12 × 12 × 12), valuta la Configurazione risultante e sceglie la prima mossa della
+sequenza migliore. Se una sequenza si interrompe perché non esistono altre mosse legali, valuta la
+configurazione a cui è arrivata. Con Riforma attiva aggiunge il valore della migliore azione in più che
+la mossa dopo la Fase B potrebbe aprire.
 
 ### 11.3 Fase B
 
-Sceglie l'azione di valore massimo con la stessa scala della §11.1. Se nessuna azione è disponibile,
-passa.
+Sceglie l'azione di valore massimo con la stessa scala della §11.1, difesa compresa (colonizzare una
+tessera la toglie dalle minacce). Con Sussidi attivi e nessuna azione ancora fatta, passare vale 20 (le
+2 carte). Se nessuna azione è disponibile, passa.
 
 ### 11.4 Rivelazione delle carte
 
-Il bot valuta le carte rivelabili in ordine di mano e rivela la prima che supera il proprio test. Il
-costo-opportunità è reale: una carta SUBITO lasciata coperta vale 1 PV, quindi il bot non deve
-rivelare a vuoto.
+All'inizio del turno il bot stima il **guadagno** di ogni carta rivelabile e rivela quella col guadagno
+più alto, se è positivo. Il costo-opportunità è reale: una carta SUBITO lasciata coperta vale 1 PV, quindi
+il guadagno toglie un **costo** di 10 (1 PV nella scala della §11.1), ridotto a 3 se la mano è piena
+(con la pesca di fine turno una carta andrebbe scartata comunque).
 
-| Carta | Rivela se |
+Per le carte che cambiano il turno, il guadagno è il confronto fra il valore del turno (la sequenza
+migliore della §11.2) con l'effetto e senza, meno il costo; se la carta offre opzioni, conta la migliore.
+
+| Carta | Guadagno |
 |---|---|
-| `segreto` | sempre (è un guadagno netto di 1 PV) |
-| `congiuntura` | sempre |
-| `doppio` | almeno 2 tessere del Mercato sono giocabili |
-| `mobilitazione` | esiste un pianeta dove +1 armata gli fa conquistare il controllo |
-| `esproprio` | esiste una coppia (pianeta, avversario) dove lo scambio gli fa conquistare il controllo |
-| `rivolta` | esiste un pianeta che non controlla e dove azzerare le armate glielo farebbe controllare |
-| `ritirata` | è presente su un pianeta che non controlla e dove un avversario ha armate |
-| `penale` | esiste un pianeta da 3+ PV dove non è presente e può schierare |
-| `rivoluzione`, `propaganda`, `elezioni`, `colpo`, `rotte`, `censimento` | nessuna tessera del Mercato è giocabile e round ≥ 2 |
-| `ambasciata` | nessuna tessera del Mercato è giocabile |
-| `corsa` | almeno una tessera del Mercato è giocabile |
-| `navale` | round ≥ 3, controlla almeno un pianeta, con probabilità 0.6 |
-| `esplorativa` | con probabilità 0.45 |
-| `sabotaggio` | con probabilità 0.4 |
-| `embargo` | con probabilità 0.35 |
-| `crisi` | round ≥ 3, con probabilità 0.5 |
-| `alleanza` | con probabilità 0.3 |
-| `trattato` | con probabilità 0.2 |
-
-Dove la tabella non dice nulla, non rivela.
+| `segreto` | 10, sempre (da 1 PV coperta a 2 PV scoperta) |
+| `congiuntura`, `doppio`, `riforma`, `vertice` | valore del turno con l'effetto − valore senza − costo |
+| `rivoluzione`, `propaganda`, `elezioni`, `colpo`, `crisi` | come sopra, con l'opzione migliore che la carta offrirebbe |
+| `ambasciata` | come sopra, senza costo (la carta fa pescare) e con 2 di margine |
+| `truppe` | 10 × il miglior spostamento d'armata (PV controllati + potenziale delle carte FINE) − costo |
+| `mobilitazione` | 10 × il miglior piazzamento d'armata (stessa misura) − costo |
+| `sussidi` | 6 se nessuna Configurazione raggiungibile nel turno apre un'azione di plancia |
+| `spionaggio` | 2 se la mano è piena (con la carta pescata sceglie meglio cosa scartare) |
+| `esproprio` | 12 se esiste una coppia (pianeta, avversario) dove lo scambio gli fa conquistare il controllo |
+| `rivolta` | 12 se esiste un pianeta che non controlla e dove azzerare le armate glielo farebbe controllare |
+| `ritirata` | 12 se è presente su un pianeta che non controlla e dove un avversario ha armate |
+| `penale` | 12 se esiste un pianeta da 3+ PV dove non è presente e può schierare |
+| `corsa` | 12 se almeno una tessera del Mercato è giocabile |
+| `rotte`, `censimento` | 8 se nessuna tessera del Mercato è giocabile e round ≥ 2 |
+| `navale` | 3 se round ≥ 3 e controlla almeno un pianeta, con probabilità 0.6 |
+| `esplorativa` | 3 con probabilità 0.45 |
+| `sabotaggio` | 3 con probabilità 0.4 |
+| `embargo` | 3 con probabilità 0.35 |
+| `alleanza` | 3 con probabilità 0.3 |
+| `trattato` | 3 con probabilità 0.2 |
 
 ### 11.5 Scelte del bot dentro gli effetti
 
-- **mossa** → la Configurazione risultante di valore massimo
-- **blocco tracciato** (Crisi) → il tracciato citato dal maggior numero di tessere del Mercato
-- **piazzamento armata** → il pianeta dove conquista il controllo, altrimenti quello di PV più alto
+- **mossa** (Rivoluzione, Propaganda, Ambasciata, Riforma) → quella dopo cui il turno vale di più,
+  contando le mosse che restano
+- **tracciato** (Elezioni, blocco di Crisi) e **scambio** (Colpo di stato) → idem; per Crisi il valore
+  conta anche la difesa, perché il blocco vale per il giocatore successivo
+- **piazzamento armata** → dove rende di più in PV controllati e potenziale delle carte FINE, a parità
+  quello di PV più alto
+- **trasferimento di truppe** → la coppia partenza/arrivo che rende di più con la stessa misura
 - **bersaglio ostile** (Embargo, Sabotaggio) → l'avversario in testa, stimato come
   `Σ (omini + pv dei pianeti controllati)`
 - **bersaglio amichevole** (Alleanza, Trattato) → l'avversario più debole con lo stesso stimatore
 - **tessera da scartare** (Censimento) → una non giocabile, di PV più alto
-- **carta da scartare** (limite di mano) → prima le SUBITO generiche, poi le FINE, mai Segreto di stato
-- **carta da tenere** (Missione esplorativa) → prima Segreto di stato, poi le FINE, poi le SUBITO
+- **carta da scartare** (limite di mano) → prima le SUBITO generiche, poi la FINE meno promettente, mai
+  Segreto di stato
+- **carta da tenere** (Missione esplorativa) → prima Segreto di stato, poi la FINE più promettente, poi
+  le SUBITO
 
 Tutte le scelte del bot devono essere deterministiche a parità di seed.
 

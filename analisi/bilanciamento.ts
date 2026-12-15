@@ -11,7 +11,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { botCommand, valutaConfigurazione } from '../src/ai/bot';
+import { botCommand } from '../src/ai/bot';
 import {
   applyCommand,
   attore,
@@ -32,7 +32,6 @@ import {
   type Command,
   type GameState,
   type Level,
-  type Move,
   type Tracciati,
 } from '../src/engine';
 import { createRng, mixSeed, nextRandom } from '../src/engine/rng';
@@ -45,7 +44,7 @@ const N = iN >= 0 ? Number(args[iN + 1]) : 2000;
 if (!Number.isInteger(N) || N < 10) throw new Error('--partite vuole un numero intero di almeno 10.');
 const MEZZO = Math.max(10, Math.round(N / 2));
 
-type Politica = 'bot' | 'casuale' | 'difensivo';
+type Politica = 'bot' | 'casuale' | 'senzaDifesa';
 
 interface Config {
   id: string;
@@ -91,8 +90,8 @@ for (const n of [2, 3, 4]) {
   CONFIG.push(
     { id: `base${n}`, nome: g, n, partite: N, mazzo: 'ridotto' },
     { id: `abil${n}`, nome: `${g}: 1 bot contro ${n - 1} ${n === 2 ? 'casuale' : 'casuali'}`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'bot', 'casuale'), protagonista: 'bot' },
-    { id: `dif${n}`, nome: `${g}: 1 difensivo contro ${n - 1} bot`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'difensivo', 'bot'), protagonista: 'difensivo' },
-    { id: `tdif${n}`, nome: `${g}, tutti difensivi`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'difensivo') },
+    { id: `dif${n}`, nome: `${g}: 1 bot contro ${n - 1} senza difesa`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'bot', 'senzaDifesa'), protagonista: 'bot' },
+    { id: `tsd${n}`, nome: `${g}, tutti senza difesa`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'senzaDifesa') },
     { id: `carte${n}`, nome: `${g}, il posto k parte con k carte`, n, partite: N, mazzo: 'ridotto', prepara: carteDiPartenza },
     { id: `mossa${n}`, nome: `${g}, primo turno con 1 mossa`, n, partite: N, mazzo: 'ridotto', prepara: primoTurnoCorto },
     { id: `rinn${n}`, nome: `${g}, Mercato che si rinnova`, n, partite: MEZZO, mazzo: 'ridotto', rinnovo: true },
@@ -125,7 +124,7 @@ function comandoCasuale(s: GameState): Command {
   return opzioni.length ? pesca(opzioni) : { tipo: 'passaFaseB' };
 }
 
-// ---------- giocatore difensivo (misura quanto conta non lasciare pianeti agli avversari) ----------
+// ---------- distanza di un pianeta dalla Configurazione ----------
 
 /** Passi di indicatore che mancano perché la Configurazione T soddisfi il pianeta. */
 function passiMancanti(id: string, T: Tracciati): number {
@@ -137,57 +136,10 @@ function passiMancanti(id: string, T: Tracciati): number {
   );
 }
 
-const PESO_DIFESA = 2;
-
-/**
- * Identico al bot, tranne che quando muove gli indicatori sconta il pianeta di maggior valore che il giocatore
- * successivo potrebbe raggiungere con le sue 2 mosse (escluso quello che il difensivo colonizza subito).
- */
-function comandoDifensivo(s: GameState): Command {
-  const cmd = botCommand(s);
-  if (cmd.tipo !== 'muovi') return cmd;
-  const g = s.turnoDi;
-  const rng = createRng(mixSeed(s.seed, s.rng, s.comandi, g));
-  const valuta = (T: Tracciati) => {
-    const mio =
-      s.giocatori[g].riservaOmini > 0
-        ? s.mercato
-            .filter((id): id is string => !!id && giocabile(planetDef(id), T))
-            .sort((a, b) => planetDef(b).pv - planetDef(a).pv)[0]
-        : undefined;
-    const vicini = s.mercato
-      .filter((id): id is string => !!id && id !== mio && passiMancanti(id, T) <= 2)
-      .map((id) => planetDef(id).pv);
-    return valutaConfigurazione(s, g, T, rng) - PESO_DIFESA * Math.max(0, ...vicini);
-  };
-  const simula = (st: GameState, m: Move): GameState => ({
-    ...st,
-    tracciati: { ...st.tracciati, [m.tracciato]: m.a },
-    mosseQuestoTurno: [...st.mosseQuestoTurno, m],
-  });
-  const prime = mosseLegali(s).mosse;
-  let best = -Infinity;
-  let scelta = prime[0];
-  for (const m1 of prime) {
-    const s1 = simula(s, m1);
-    let v = -Infinity;
-    if (s.mosseRimaste >= 2) {
-      const seconde = mosseLegali(s1).mosse;
-      if (!seconde.length) v = valuta(s1.tracciati);
-      for (const m2 of seconde) v = Math.max(v, valuta(simula(s1, m2).tracciati));
-    } else v = valuta(s1.tracciati);
-    if (v > best) {
-      best = v;
-      scelta = m1;
-    }
-  }
-  return { tipo: 'muovi', tracciato: scelta.tracciato, direzione: (scelta.a - scelta.da) as 1 | -1 };
-}
-
 const POLITICHE: Record<Politica, (s: GameState) => Command> = {
   bot: botCommand,
   casuale: comandoCasuale,
-  difensivo: comandoDifensivo,
+  senzaDifesa: (s) => botCommand(s, { difesa: 0 }),
 };
 
 // ---------- una partita ----------
@@ -459,7 +411,7 @@ sez(
   '',
   tabella(
     ['', 'Partite', 'PV del vincitore', 'min', '10%', 'mediana', '90%', 'max', 'PV medi a giocatore', 'Distacco 1º-2º', 'Decise dallo spareggio', 'Partite povere'],
-    [...BASE, ...perN('tdif')].map((id) => {
+    [...BASE, ...perN('tsd')].map((id) => {
       const es = E(id);
       const vinc = pvVincitore(id);
       return [
@@ -488,8 +440,8 @@ sez(
   'vincerebbe 1/n delle partite.',
   '',
   '- **casuale**: muove gli indicatori a caso (ma colonizza e schiera quando può).',
-  '- **difensivo**: gioca come il bot, ma quando muove evita di lasciare al giocatore successivo un pianeta che questi',
-  '  potrebbe raggiungere con le sue 2 mosse.',
+  '- **senza difesa**: il bot del gioco con la difesa spenta: quando colonizza sceglie le mosse pensando solo a sé,',
+  '  senza guardare quali pianeti lascia a portata del giocatore successivo.',
   '',
   tabella(
     ['', 'Partite', 'Atteso', 'Vittorie del giocatore diverso', 'Suoi PV medi', 'PV medi degli altri'],
@@ -513,7 +465,7 @@ sez(
 
 // ordine di turno
 const VARIANTI_POSTO = (n: number) =>
-  [`base${n}`, `tdif${n}`, `carte${n}`, `mossa${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(Boolean);
+  [`base${n}`, `tsd${n}`, `carte${n}`, `mossa${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(Boolean);
 sez(
   'Ordine di turno',
   'Quota di vittorie per posto. Senza vantaggi ogni posto vincerebbe 1/n delle partite. Lo spareggio premia chi gioca',
@@ -563,7 +515,7 @@ sez(
   tabella(
     ['', 'Colonizzazioni a partita', 'Turni a vuoto', 'Armate schierate a partita', 'Conquiste a partita', 'Pianeti passati di mano'],
     [2, 3, 4]
-      .flatMap((n) => [`base${n}`, `tdif${n}`, `rinn${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : ''].filter(Boolean))
+      .flatMap((n) => [`base${n}`, `tsd${n}`, `rinn${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : ''].filter(Boolean))
       .map((id) => {
         const es = E(id);
         const fine = es.flatMap((e) => e.aFine);
@@ -629,7 +581,7 @@ sez(
   '',
   tabella(
     ['', 'Bonus', '1º posto', '2º posto', '3º posto', '4º posto', 'Scarto fra i posti'],
-    [...BASE, ...perN('tdif')].flatMap((id) =>
+    [...BASE, ...perN('tsd')].flatMap((id) =>
       BONUS.map((b) => {
         const es = E(id);
         const n = cfgDi(id).n;
