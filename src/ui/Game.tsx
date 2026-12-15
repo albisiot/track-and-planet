@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { botCommand } from '../ai/bot';
-import {
-  applyCommand,
-  attore,
-  validateCommand,
-  type Command,
-  type GameState,
-  type TrackId,
-} from '../engine';
+import { applyCommand, attore, validateCommand, type Command, type GameState, type TrackId } from '../engine';
 import { ActionBar } from './ActionBar';
 import { Board } from './Board';
 import { Chooser } from './Chooser';
@@ -41,8 +34,7 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
   // hotseat (§12.5): con almeno due umani, prima di mostrare la mano serve la conferma di chi gioca
   const passaggio = umani.length >= 2 && tocca && viewer !== a;
   const umanoAgisce = tocca && !passaggio;
-  const owner =
-    umani.length === 0 ? s.turnoDi : umani.length === 1 ? umani[0] : umanoAgisce ? a : null;
+  const owner = umani.length === 0 ? s.turnoDi : umani.length === 1 ? umani[0] : umanoAgisce ? a : null;
 
   const esegui = (cmd: Command) => {
     try {
@@ -73,6 +65,17 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
   const attivoA = umanoAgisce && s.fase === 'A' && !s.sceltaInSospeso;
 
   const scelta = s.sceltaInSospeso;
+
+  // mentre è aperta la schermata «passa il dispositivo», la pagina dietro non scorre
+  useEffect(() => {
+    if (!passaggio) return;
+    const root = document.documentElement;
+    const prima = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = prima;
+    };
+  }, [passaggio]);
 
   return (
     <div className="game">
@@ -112,34 +115,46 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
 
       <div className="layout">
         <div className="col col-left">
-          <Board
-            s={s}
-            attivo={attivoA}
-            motivo={motivoMossa}
-            onMove={(t, dir) => esegui({ tipo: 'muovi', tracciato: t, direzione: dir })}
-          />
-          <PlayerPanel s={s} />
+          <div className="area area-board">
+            <Board
+              s={s}
+              attivo={attivoA}
+              motivo={motivoMossa}
+              onMove={(t, dir) => esegui({ tipo: 'muovi', tracciato: t, direzione: dir })}
+            />
+          </div>
+          <div className="area area-players">
+            <PlayerPanel s={s} />
+          </div>
         </div>
         <div className="col col-center">
-          <Market
-            s={s}
-            puoColonizzare={(slot) => ok({ tipo: 'coloniza', slotMercato: slot })}
-            onColonizza={(slot) => esegui({ tipo: 'coloniza', slotMercato: slot })}
-          />
-          <InPlay
-            s={s}
-            puoSchierare={(i) => ok({ tipo: 'schiera', pianetaIndex: i })}
-            onSchiera={(i) => esegui({ tipo: 'schiera', pianetaIndex: i })}
-          />
+          <div className="area area-market">
+            <Market
+              s={s}
+              puoColonizzare={(slot) => ok({ tipo: 'coloniza', slotMercato: slot })}
+              onColonizza={(slot) => esegui({ tipo: 'coloniza', slotMercato: slot })}
+            />
+          </div>
+          <div className="area area-inplay">
+            <InPlay
+              s={s}
+              puoSchierare={(i) => ok({ tipo: 'schiera', pianetaIndex: i })}
+              onSchiera={(i) => esegui({ tipo: 'schiera', pianetaIndex: i })}
+            />
+          </div>
         </div>
         <div className="col col-right">
-          <Hand
-            s={s}
-            owner={owner}
-            puoRivelare={(c) => ok({ tipo: 'rivela', cartaId: c })}
-            onRivela={(c) => esegui({ tipo: 'rivela', cartaId: c })}
-          />
-          <Log log={s.log} />
+          <div className="area area-hand">
+            <Hand
+              s={s}
+              owner={owner}
+              puoRivelare={(c) => ok({ tipo: 'rivela', cartaId: c })}
+              onRivela={(c) => esegui({ tipo: 'rivela', cartaId: c })}
+            />
+          </div>
+          <div className="area area-log">
+            <Log log={s.log} />
+          </div>
         </div>
       </div>
 
@@ -153,7 +168,15 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
                 ? `Durante il turno di ${s.giocatori[s.turnoDi].nome} serve una tua scelta.`
                 : 'La tua mano resta nascosta finché non confermi.'}
             </p>
-            <button className="btn btn-big" autoFocus onClick={() => setViewer(a)}>
+            <button
+              className="btn btn-big"
+              autoFocus
+              onClick={() => {
+                setViewer(a);
+                // chi prende il dispositivo parte dalla plancia, non da dove l'ha lasciata l'altro
+                window.scrollTo(0, 0);
+              }}
+            >
               Sono {s.giocatori[a].nome}: mostra
             </button>
           </div>

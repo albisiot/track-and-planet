@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { calcolaPunteggi, type GameState } from '../engine';
 import { ColorDot } from './Pieces';
+import { useMostraQuandoAppare } from './useMostra';
 
 /** Classifica finale con il dettaglio voce per voce (SPEC §10, §12.2) e il seed della partita. */
 export function Scoreboard({
@@ -12,8 +14,10 @@ export function Scoreboard({
   onRivincita: () => void;
 }) {
   const r = calcolaPunteggi(s);
+  const box = useRef<HTMLElement>(null);
+  useMostraQuandoAppare(box, s.seed);
   return (
-    <section className="panel scoreboard" aria-label="Classifica finale">
+    <section ref={box} className="panel scoreboard" aria-label="Classifica finale">
       <h2 className="panel-title">Classifica finale</h2>
       <div className="score-grid">
         {r.map((x) => (

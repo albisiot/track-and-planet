@@ -60,11 +60,11 @@ export function ActionBar({ s, umano, onPassa }: Props) {
     const resta = s.azioniPlanciaMax - s.azioniPlanciaUsate;
     const parti: string[] = [];
     if (col)
-      parti.push(`colonizzare ${col === 1 ? 'la tessera evidenziata' : `una delle ${col} tessere evidenziate`} con ▶ COLONIZZA`);
-    if (sch) parti.push(`schierare un'armata con ▶ SCHIERA ARMATA (${sch === 1 ? '1 pianeta' : `${sch} pianeti`})`);
+      parti.push(`colonizzare ${col === 1 ? 'la tessera evidenziata' : `una delle ${col} tessere evidenziate`} (▶ COLONIZZA)`);
+    if (sch) parti.push(`schierare un'armata (▶ SCHIERA ARMATA, ${sch === 1 ? '1 pianeta' : `${sch} pianeti`})`);
     testo = parti.length
       ? `Puoi ${parti.join(' oppure ')}. ${resta === 1 ? 'Ti resta 1 azione' : `Ti restano ${resta} azioni`}.`
-      : 'Nessuna tessera combacia con la Configurazione attuale: passa per pescare una carta e chiudere il turno.';
+      : 'Nessuna tessera combacia con la Configurazione: passa e pesca una carta.';
     const pass = validateCommand(s, { tipo: 'passaFaseB' }) === null;
     bottone = pass ? (
       <button className="btn btn-light" onClick={onPassa}>

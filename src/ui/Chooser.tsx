@@ -1,12 +1,17 @@
+import { useRef } from 'react';
 import type { Choice, GameState } from '../engine';
 import { CardView } from './Pieces';
+import { useMostraQuandoAppare } from './useMostra';
 
 /** Pannello di scelta generico: il motore espone la scelta come stato, qui la si risolve. */
 export function Chooser({ s, c, onScegli }: { s: GameState; c: Choice; onScegli: (i: number) => void }) {
   const chi = s.giocatori[c.giocatore];
   const carte = c.tipo === 'carta' || c.tipo === 'scarto';
+  const box = useRef<HTMLElement>(null);
+  // ogni nuova scelta (anche il secondo passo di un effetto) torna in vista se era fuori schermo
+  useMostraQuandoAppare(box, c);
   return (
-    <section className="chooser" aria-label="Scelta">
+    <section ref={box} className="chooser" aria-label="Scelta">
       <div className="chooser-head">
         <span className="chooser-chi">{chi.nome}, scegli</span>
         <h2>{c.titolo}</h2>

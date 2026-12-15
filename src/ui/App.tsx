@@ -76,7 +76,10 @@ export function App() {
               iniziale={partita.stato}
               velocita={pref.velocita}
               onVelocita={(v: Velocita) => setPref((p) => ({ ...p, velocita: v }))}
-              onNuova={() => setPartita(null)}
+              onNuova={() => {
+                setPartita(null);
+                window.scrollTo(0, 0);
+              }}
               onRivincita={() => cfg && avvia({ ...cfg, seed: randomSeed() })}
             />
           ) : (

@@ -8,6 +8,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* niente zoom col doppio tocco sui pulsanti (lo zoom con due dita resta) */
+  touch-action: manipulation;
 }
 
 body {
@@ -493,6 +495,10 @@ summary:focus-visible {
   min-width: 0;
 }
 
+.area {
+  min-width: 0;
+}
+
 /* ---------- tracciati ---------- */
 
 .tracks {
@@ -895,6 +901,8 @@ summary:focus-visible {
 .log {
   max-height: 420px;
   overflow-y: auto;
+  /* arrivato in fondo al diario, la rotella non trascina la pagina */
+  overscroll-behavior: contain;
   font-size: 13px;
   display: flex;
   flex-direction: column;
@@ -1121,6 +1129,10 @@ summary:focus-visible {
   margin: 0;
 }
 
+.log-toggle {
+  display: none;
+}
+
 /* ---------- adattamento allo schermo ---------- */
 
 @media (max-width: 1180px) {
@@ -1165,14 +1177,8 @@ summary:focus-visible {
   .action-bar {
     padding: 10px 12px;
   }
-  .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
   .prose {
     padding: 16px;
-  }
-  .cell {
-    height: 28px;
   }
 }
 
@@ -1180,4 +1186,113 @@ summary:focus-visible {
   max-width: 820px;
   margin: var(--gap) auto 0;
   padding: 14px 28px;
+}
+
+/* Schermi a tocco: bersagli di almeno 36 px e campi a 16 px (sotto i 16 px iOS ingrandisce la pagina). */
+@media (pointer: coarse), (max-width: 760px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .arrow {
+    min-height: 36px;
+  }
+  .seg-small .seg-btn,
+  .btn-small {
+    min-height: 36px;
+  }
+}
+
+/* Telefono: una colonna, nell'ordine in cui serve giocare (tracciati e Mercato vicini, il diario in fondo). */
+@media (max-width: 760px) {
+  .layout .col {
+    display: contents;
+  }
+  .area-board {
+    order: 1;
+  }
+  .area-market {
+    order: 2;
+  }
+  .area-inplay {
+    order: 3;
+  }
+  .area-hand {
+    order: 4;
+  }
+  .area-players {
+    order: 5;
+  }
+  .area-log {
+    order: 6;
+  }
+  .cell {
+    height: 24px;
+    font-size: 12px;
+  }
+  .tracks {
+    gap: 5px;
+  }
+  .track {
+    gap: 3px;
+  }
+  .action-bar {
+    gap: 8px;
+  }
+  .ab-who {
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+  .ab-text {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .ab-actions .btn {
+    padding: 8px 12px;
+  }
+  /* il diario non scorre dentro la pagina: si vedono le ultime righe, le altre a richiesta */
+  .log {
+    max-height: none;
+    overflow: visible;
+  }
+  .log:not(.aperto) .vecchia {
+    display: none;
+  }
+  .log-toggle {
+    display: inline;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  }
+  .legend {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+
+/* Telefono in orizzontale: la barra non resta appiccicata in alto, ruberebbe metà schermo. */
+@media (max-height: 500px) {
+  .action-bar {
+    position: static;
+  }
+}
+
+/* Schermi stretti (320-400 px): il menu sta su una riga. */
+@media (max-width: 400px) {
+  .site-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .site-header nav a {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
 }
