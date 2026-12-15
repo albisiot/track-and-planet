@@ -708,6 +708,11 @@ tracciato bloccato mostra un lucchetto.
 Sopra e sotto ogni colonna, due frecce ▲ ▼ che in Fase A eseguono la mossa. **Le mosse illegali
 devono essere disabilitate**, non solo rifiutate dopo il clic.
 
+**Annulla movimento.** Finché il giocatore umano di turno ha fatto solo movimenti (nessuna carta
+rivelata, nessuna azione di plancia, nessun passaggio), può annullarli uno alla volta, anche dopo
+l'apertura automatica della Fase B. Un movimento non pesca e non rivela nulla di nascosto, quindi
+annullarlo non dà informazioni in più. È una funzione dell'interfaccia: il motore non cambia.
+
 ### 12.4 Le tessere
 
 Mostrano classe, nome, PV in un cerchio scuro e i requisiti. Nel digitale i requisiti sono riquadri
@@ -717,6 +722,14 @@ interamente soddisfatta ha bordo verde e, se l'azione è disponibile, un pulsant
 
 I pianeti in gioco mostrano i pezzi presenti (● omino, ▲ armata, nei colori dei giocatori) e il nome
 di chi li controlla in quel momento.
+
+**Anteprima delle mosse** (disattivabile). In Fase A, per il giocatore umano di turno, ogni tessera del
+Mercato mostra con quali movimenti di questo turno si può colonizzare: i passi sui tracciati che la
+tessera richiede e quanti movimenti restano da fare altrove, oppure «fuori portata». Si considerano
+tutti i movimenti che restano, perché la Fase B si apre sulla Configurazione finale, e si rispettano
+divieto d'inversione e blocchi. Dal round 3 lo stesso vale per i pianeti in gioco dove si potrà
+schierare. Con mouse o tastiera, guardando una freccia, le tessere che quella mossa fa combaciare (o
+smettere di combaciare) si contornano.
 
 ### 12.5 Hotseat
 

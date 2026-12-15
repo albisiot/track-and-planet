@@ -1,14 +1,18 @@
-import type { GameState } from '../engine';
+import type { GameState, Tracciati } from '../engine';
+import type { Percorso } from './anteprima';
 import { PlanetTile } from './PlanetTile';
 
 interface Props {
   s: GameState;
+  /** anteprima del turno per ogni slot (assente se spenta o fuori dalla Fase A) */
+  anteprima?: (Percorso | null)[];
+  dopo?: Tracciati;
   puoColonizzare: (slot: number) => boolean;
   onColonizza: (slot: number) => void;
 }
 
 /** Le 4 tessere del Mercato. */
-export function Market({ s, puoColonizzare, onColonizza }: Props) {
+export function Market({ s, anteprima, dopo, puoColonizzare, onColonizza }: Props) {
   return (
     <section className="panel" aria-label="Mercato">
       <h2 className="panel-title">
@@ -17,7 +21,7 @@ export function Market({ s, puoColonizzare, onColonizza }: Props) {
       <div className="tiles">
         {s.mercato.map((id, slot) =>
           id ? (
-            <PlanetTile key={`${slot}-${id}`} id={id} tracce={s.tracciati}>
+            <PlanetTile key={`${slot}-${id}`} id={id} tracce={s.tracciati} percorso={anteprima?.[slot]} dopo={dopo}>
               {puoColonizzare(slot) && (
                 <button className="btn btn-go" onClick={() => onColonizza(slot)}>
                   ▶ COLONIZZA

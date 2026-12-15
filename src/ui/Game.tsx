@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { botCommand } from '../ai/bot';
 import { applyCommand, attore, validateCommand, type Command, type GameState, type TrackId } from '../engine';
 import { ActionBar } from './ActionBar';
+import { anteprimaTurno } from './anteprima';
 import { Board } from './Board';
 import { Chooser } from './Chooser';
 import { Hand } from './Hand';
@@ -19,14 +20,20 @@ interface Props {
   iniziale: GameState;
   velocita: Velocita;
   onVelocita: (v: Velocita) => void;
+  anteprima: boolean;
+  onAnteprima: (v: boolean) => void;
   onNuova: () => void;
   onRivincita: () => void;
 }
 
-export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: Props) {
+export function Game({ iniziale, velocita, onVelocita, anteprima, onAnteprima, onNuova, onRivincita }: Props) {
   const [s, setS] = useState(iniziale);
   const [viewer, setViewer] = useState<number | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
+  // stati prima di ciascun movimento del turno in corso: si svuota a ogni altro comando
+  const [indietro, setIndietro] = useState<GameState[]>([]);
+  // la mossa che il giocatore sta guardando col mouse o con la tastiera
+  const [sopra, setSopra] = useState<{ t: TrackId; dir: 1 | -1 } | null>(null);
 
   const umani = s.giocatori.filter((p) => !p.bot).map((p) => p.id);
   const a = attore(s);
@@ -38,7 +45,10 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
 
   const esegui = (cmd: Command) => {
     try {
-      setS(applyCommand(s, cmd));
+      const dopo = applyCommand(s, cmd);
+      // un movimento non rivela nulla di nascosto e non pesca: si può annullare finché non si fa altro
+      setIndietro(cmd.tipo === 'muovi' ? [...indietro, s] : []);
+      setS(dopo);
       setErrore(null);
     } catch (e) {
       // il motore rifiuta i comandi illegali senza toccare lo stato
@@ -52,6 +62,7 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
     if (s.fase === 'fine' || a === null || !s.giocatori[a].bot) return;
     const t = window.setTimeout(() => {
       try {
+        setIndietro([]);
         setS(applyCommand(s, botCommand(s)));
       } catch (e) {
         setErrore(`Errore del bot: ${(e as Error).message}`);
@@ -63,6 +74,33 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
   const ok = (cmd: Command) => umanoAgisce && validateCommand(s, cmd) === null;
   const motivoMossa = (t: TrackId, dir: 1 | -1) => validateCommand(s, { tipo: 'muovi', tracciato: t, direzione: dir });
   const attivoA = umanoAgisce && s.fase === 'A' && !s.sceltaInSospeso;
+
+  const puoAnnullare = umanoAgisce && !s.sceltaInSospeso && indietro.length > 0;
+  const annulla = () => {
+    if (!puoAnnullare) return;
+    setS(indietro[indietro.length - 1]);
+    setIndietro(indietro.slice(0, -1));
+    setErrore(null);
+  };
+  useEffect(() => {
+    if (!puoAnnullare) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        annulla();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // anteprima (solo per chi sta muovendo): per ogni tessera, con quali movimenti di questo turno combacia
+  const vista = useMemo(() => (anteprima && attivoA ? anteprimaTurno(s) : null), [s, anteprima, attivoA]);
+  useEffect(() => setSopra(null), [s]);
+  const dopo =
+    vista && sopra && motivoMossa(sopra.t, sopra.dir) === null
+      ? { ...s.tracciati, [sopra.t]: s.tracciati[sopra.t] + sopra.dir }
+      : undefined;
 
   const scelta = s.sceltaInSospeso;
 
@@ -79,7 +117,12 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
 
   return (
     <div className="game">
-      <ActionBar s={s} umano={umanoAgisce} onPassa={() => esegui({ tipo: 'passaFaseB' })} />
+      <ActionBar
+        s={s}
+        umano={umanoAgisce}
+        onPassa={() => esegui({ tipo: 'passaFaseB' })}
+        onAnnulla={puoAnnullare ? annulla : undefined}
+      />
 
       <div className="game-tools">
         <label>
@@ -91,6 +134,10 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
               </option>
             ))}
           </select>
+        </label>
+        <label className="toggle">
+          <input type="checkbox" checked={anteprima} onChange={(e) => onAnteprima(e.target.checked)} /> Anteprima delle
+          mosse
         </label>
         <span className="muted">Seed {s.seed}</span>
         <button
@@ -121,6 +168,7 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
               attivo={attivoA}
               motivo={motivoMossa}
               onMove={(t, dir) => esegui({ tipo: 'muovi', tracciato: t, direzione: dir })}
+              onSopra={vista ? setSopra : undefined}
             />
           </div>
           <div className="area area-players">
@@ -131,6 +179,8 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
           <div className="area area-market">
             <Market
               s={s}
+              anteprima={vista && s.giocatori[s.turnoDi].riservaOmini > 0 ? vista.mercato : undefined}
+              dopo={dopo}
               puoColonizzare={(slot) => ok({ tipo: 'coloniza', slotMercato: slot })}
               onColonizza={(slot) => esegui({ tipo: 'coloniza', slotMercato: slot })}
             />
@@ -138,6 +188,8 @@ export function Game({ iniziale, velocita, onVelocita, onNuova, onRivincita }: P
           <div className="area area-inplay">
             <InPlay
               s={s}
+              anteprima={vista && s.round >= 3 ? vista.inGioco : undefined}
+              dopo={dopo}
               puoSchierare={(i) => ok({ tipo: 'schiera', pianetaIndex: i })}
               onSchiera={(i) => esegui({ tipo: 'schiera', pianetaIndex: i })}
             />

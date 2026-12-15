@@ -1,15 +1,19 @@
-import { armateDi, controllore, type GameState } from '../engine';
+import { armateDi, controllore, type GameState, type Tracciati } from '../engine';
+import type { Percorso } from './anteprima';
 import { PlanetTile } from './PlanetTile';
 import { ColorDot, Pezzo } from './Pieces';
 
 interface Props {
   s: GameState;
+  /** anteprima del turno: per ogni pianeta, come poterci schierare (si mostra solo dove si arriva) */
+  anteprima?: (Percorso | null)[];
+  dopo?: Tracciati;
   puoSchierare: (idx: number) => boolean;
   onSchiera: (idx: number) => void;
 }
 
 /** Pianeti colonizzati, con i pezzi presenti e chi li controlla in questo momento. */
-export function InPlay({ s, puoSchierare, onSchiera }: Props) {
+export function InPlay({ s, anteprima, dopo, puoSchierare, onSchiera }: Props) {
   const n = s.giocatori.length;
   return (
     <section className="panel" aria-label="Pianeti in gioco">
@@ -23,7 +27,7 @@ export function InPlay({ s, puoSchierare, onSchiera }: Props) {
           {s.inGioco.map((pip, i) => {
             const ctrl = s.giocatori[controllore(pip, n)];
             return (
-              <PlanetTile key={pip.planetId} id={pip.planetId} tracce={s.tracciati}>
+              <PlanetTile key={pip.planetId} id={pip.planetId} tracce={s.tracciati} percorso={anteprima?.[i] ?? undefined} dopo={dopo}>
                 <div className="pezzi">
                   {s.giocatori.map((g) => {
                     const a = armateDi(pip, g.id);

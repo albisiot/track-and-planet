@@ -76,6 +76,8 @@ export function App() {
               iniziale={partita.stato}
               velocita={pref.velocita}
               onVelocita={(v: Velocita) => setPref((p) => ({ ...p, velocita: v }))}
+              anteprima={pref.anteprima}
+              onAnteprima={(v: boolean) => setPref((p) => ({ ...p, anteprima: v }))}
               onNuova={() => {
                 setPartita(null);
                 window.scrollTo(0, 0);

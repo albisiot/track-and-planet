@@ -16,6 +16,8 @@ export interface Preferenze {
   posti: { nome: string; bot: boolean }[];
   mazzo: 'ridotto' | 'completo';
   velocita: Velocita;
+  /** mostra sotto le tessere con quali movimenti si fanno combaciare */
+  anteprima: boolean;
 }
 
 export const PREFERENZE_INIZIALI: Preferenze = {
@@ -28,6 +30,7 @@ export const PREFERENZE_INIZIALI: Preferenze = {
   ],
   mazzo: 'ridotto',
   velocita: 'normale',
+  anteprima: true,
 };
 
 /** Schermata di preparazione (SPEC §12.2). */

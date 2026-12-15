@@ -7,10 +7,23 @@ interface Props {
   motivo: (t: TrackId, dir: 1 | -1) => string | null;
   onMove: (t: TrackId, dir: 1 | -1) => void;
   attivo: boolean;
+  /** la mossa su cui il giocatore sta col mouse o con la tastiera (null quando la lascia) */
+  onSopra?: (m: { t: TrackId; dir: 1 | -1 } | null) => void;
+}
+
+/** Solo mouse e tastiera: sul tocco il primo tocco esegue già la mossa, e l'anteprima la dà la tessera. */
+function guarda(onSopra: Props['onSopra'], t: TrackId, dir: 1 | -1) {
+  if (!onSopra) return {};
+  return {
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && onSopra({ t, dir }),
+    onPointerLeave: () => onSopra(null),
+    onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && onSopra({ t, dir }),
+    onBlur: () => onSopra(null),
+  };
 }
 
 /** I 6 tracciati politici (SPEC §12.3): livello 5 in alto, 1 in basso. */
-export function Board({ s, motivo, onMove, attivo }: Props) {
+export function Board({ s, motivo, onMove, attivo, onSopra }: Props) {
   return (
     <section className="panel" aria-label="Tracciati politici">
       <h2 className="panel-title">Configurazione</h2>
@@ -38,6 +51,7 @@ export function Board({ s, motivo, onMove, attivo }: Props) {
                 title={attivo ? (su ?? `Alza ${t.nome} a ${lvl + 1}`) : ''}
                 aria-label={`Alza ${t.nome}`}
                 onClick={() => onMove(t.id, 1)}
+                {...guarda(onSopra, t.id, 1)}
               >
                 ▲
               </button>
@@ -57,6 +71,7 @@ export function Board({ s, motivo, onMove, attivo }: Props) {
                 title={attivo ? (giu ?? `Abbassa ${t.nome} a ${lvl - 1}`) : ''}
                 aria-label={`Abbassa ${t.nome}`}
                 onClick={() => onMove(t.id, -1)}
+                {...guarda(onSopra, t.id, -1)}
               >
                 ▼
               </button>

@@ -12,8 +12,19 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
   pagine con regolamento, aiuti giocatore, plancia, 36 tessere, 46 carte e segnalini
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 - si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
+- anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
 
 ## Novità
+
+**15 dicembre 2026, sera**
+
+- **Anteprima delle mosse.** Durante la Fase A ogni tessera del Mercato dice con quali movimenti di questo turno
+  puoi colonizzarla (per esempio «Combacia con ▲ ECO ▼ DIP»), oppure che è fuori portata. Dal round 3 lo stesso
+  vale per i pianeti in gioco dove potrai schierare. Al computer, passando il mouse su una freccia, le tessere che
+  quella mossa fa combaciare si contornano di verde. Si spegne con la casella «Anteprima delle mosse».
+- **Annulla movimento.** Finché hai solo mosso gli indicatori puoi tornare indietro, un movimento alla volta, anche
+  quando è già cominciata la Fase B (al computer anche con Ctrl+Z).
+- **Analisi di bilanciamento** in [analisi/](analisi/): 36.000 partite fra bot, con conclusioni e proposte.
 
 **15 dicembre 2026**
 
@@ -87,10 +98,10 @@ Ogni push su `main` fa girare i test, costruisce il sito, genera il PDF e pubbli
 data/            pianeti, carte, tracciati e simboli (unica definizione dei dati)
 src/engine/      motore: funzioni pure su uno stato serializzabile, senza React né DOM
 src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
-src/ui/          interfaccia React (una colonna su telefono, tre sul computer)
+src/ui/          interfaccia React (una colonna su telefono, tre sul computer); anteprima.ts calcola l'anteprima
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 analisi/         analisi di bilanciamento: partite simulate fra bot, risultati e conclusioni
-tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo
+tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo, anteprima
 ```
 
 Il motore espone un'API a comandi (`applyCommand(stato, comando)`) e rifiuta le mosse illegali senza toccare lo

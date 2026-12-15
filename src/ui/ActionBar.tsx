@@ -14,13 +14,15 @@ interface Props {
   /** vero se a decidere adesso è un umano davanti allo schermo */
   umano: boolean;
   onPassa: () => void;
+  /** presente quando il giocatore può annullare il suo ultimo movimento */
+  onAnnulla?: () => void;
 }
 
 /**
  * La barra azione (SPEC §12.2): dice sempre di chi è il turno, in che fase si è, cosa si può fare e
  * quanti movimenti o azioni restano. Un giocatore nuovo deve poter giocare leggendo solo questa.
  */
-export function ActionBar({ s, umano, onPassa }: Props) {
+export function ActionBar({ s, umano, onPassa, onAnnulla }: Props) {
   const a = attore(s);
   const chi = a !== null ? s.giocatori[a] : null;
   const diTurno = s.giocatori[s.turnoDi];
@@ -110,7 +112,16 @@ export function ActionBar({ s, umano, onPassa }: Props) {
           </div>
         )}
       </div>
-      {bottone && <div className="ab-actions">{bottone}</div>}
+      {(bottone || onAnnulla) && (
+        <div className="ab-actions">
+          {onAnnulla && (
+            <button className="btn btn-ghost" onClick={onAnnulla} title="Annulla l'ultimo movimento (Ctrl+Z)">
+              ↶ Annulla movimento
+            </button>
+          )}
+          {bottone}
+        </div>
+      )}
     </div>
   );
 }
