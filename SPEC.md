@@ -1,0 +1,872 @@
+# TRACK & PLANET — Specifica tecnica completa
+
+**Versione del documento:** 1.0 · **Gioco:** v1.2 · **Autore del gioco:** Alberto
+
+Questo documento contiene tutto il necessario per costruire da zero l'implementazione digitale di
+TRACK & PLANET e il generatore dei fogli stampabili. È pensato per essere letto da Claude Code come
+unica fonte di verità: dove dice *deve*, è un vincolo; dove dice *può*, è una scelta implementativa
+libera.
+
+> **Nota sulla lingua.** Il gioco è in italiano: tutti i testi visibili all'utente (interfaccia, carte,
+> regolamento, log) devono essere in italiano. Identificatori, nomi di file e commenti del codice in
+> inglese o italiano, purché coerenti.
+
+---
+
+## Indice
+
+1. [Il gioco in una pagina](#1-il-gioco-in-una-pagina)
+2. [Stack e struttura del progetto](#2-stack-e-struttura-del-progetto)
+3. [Modello dati](#3-modello-dati)
+4. [I dati del gioco](#4-i-dati-del-gioco)
+5. [Regolamento normativo](#5-regolamento-normativo)
+6. [Il motore: macchina a stati del turno](#6-il-motore-macchina-a-stati-del-turno)
+7. [Regole di legalità](#7-regole-di-legalità)
+8. [Le 28 carte SUBITO: specifica d'effetto](#8-le-28-carte-subito-specifica-deffetto)
+9. [Le 18 carte FINE PARTITA: specifica di punteggio](#9-le-18-carte-fine-partita-specifica-di-punteggio)
+10. [Punteggio finale](#10-punteggio-finale)
+11. [L'avversario artificiale](#11-lavversario-artificiale)
+12. [Interfaccia](#12-interfaccia)
+13. [Generatore print & play](#13-generatore-print--play)
+14. [Piano di test](#14-piano-di-test)
+15. [Milestone consigliate](#15-milestone-consigliate)
+16. [Glossario](#16-glossario)
+
+---
+
+## 1. Il gioco in una pagina
+
+Sei **tracciati politici** condivisi — Militare, Economia, Scienza, Cultura, Natura, Diplomazia —
+hanno ciascuno 5 livelli e **un solo indicatore, comune a tutti i giocatori**. La combinazione delle
+posizioni dei 6 indicatori è la **Configurazione** della galassia.
+
+Ogni tessera **Pianeta** richiede una certa Configurazione. Quando la Configurazione soddisfa *tutti*
+i requisiti di una tessera, quel pianeta può essere colonizzato.
+
+La tensione del gioco nasce da qui: muovendo gli indicatori verso ciò che serve a te, li muovi anche
+per tutti gli altri. Ogni tua mossa prepara il tuo piano o spiana la strada a quello degli avversari.
+
+- **Giocatori:** 2-4 · **Durata:** ~45-60 minuti
+- **Round:** 8 in 2 giocatori, 6 in 3, 5 in 4
+- **Vittoria:** più punti vittoria (PV) alla fine dell'ultimo round
+
+---
+
+## 2. Stack e struttura del progetto
+
+**Stack richiesto:** TypeScript · React 18 · Vite · Vitest.
+
+Vincolo architetturale fondamentale: **il motore di gioco non deve dipendere da React né dal DOM.**
+Deve essere un insieme di funzioni pure su uno stato serializzabile, testabile da riga di comando
+senza browser. L'interfaccia è un consumatore del motore, mai il contrario.
+
+```
+track-and-planet/
+├── CLAUDE.md                   # istruzioni per Claude Code
+├── SPEC.md                     # questo documento
+├── package.json
+├── vite.config.ts
+├── data/
+│   ├── planets.json            # 36 pianeti
+│   ├── cards.json              # 46 carte
+│   ├── tracks.json             # 6 tracciati (id, nome, colore, simbolo)
+│   └── icons.json              # path SVG dei 6 simboli
+├── src/
+│   ├── engine/
+│   │   ├── types.ts            # tipi dello stato
+│   │   ├── data.ts             # caricamento e validazione dei JSON
+│   │   ├── setup.ts            # creazione partita, mescolamento
+│   │   ├── rules.ts            # legalità mosse, match, limiti armate, controllo
+│   │   ├── turn.ts             # macchina a stati del turno
+│   │   ├── cards.ts            # effetti delle 28 carte SUBITO
+│   │   ├── scoring.ts          # punteggio finale
+│   │   ├── rng.ts              # generatore deterministico con seed
+│   │   └── index.ts            # API pubblica del motore
+│   ├── ai/
+│   │   └── bot.ts              # avversario artificiale
+│   ├── ui/
+│   │   ├── App.tsx
+│   │   ├── Setup.tsx
+│   │   ├── Board.tsx           # i 6 tracciati
+│   │   ├── Market.tsx
+│   │   ├── InPlay.tsx
+│   │   ├── Hand.tsx
+│   │   ├── PlayerPanel.tsx
+│   │   ├── ActionBar.tsx
+│   │   ├── Chooser.tsx         # modale di scelta generica
+│   │   ├── Log.tsx
+│   │   ├── Scoreboard.tsx
+│   │   ├── TrackIcon.tsx
+│   │   └── tokens.css          # variabili di design
+│   └── main.tsx
+├── print/
+│   └── generate.ts             # generatore dei fogli stampabili (HTML → PDF)
+└── tests/
+    ├── rules.test.ts
+    ├── cards.test.ts
+    ├── scoring.test.ts
+    └── fullgame.test.ts
+```
+
+**Dipendenze consentite:** react, react-dom, vite, typescript, vitest, playwright (solo per il
+generatore di stampa e i test end-to-end). Nessuna libreria di UI, nessun framework di stato: lo stato
+è un oggetto semplice gestito con `useReducer` o equivalente.
+
+**Niente `localStorage`** per lo stato di partita: lo stato vive in memoria.
+
+---
+
+## 3. Modello dati
+
+```ts
+export type TrackId = 'MIL' | 'ECO' | 'SCI' | 'CUL' | 'NAT' | 'DIP';
+export type Level = 1 | 2 | 3 | 4 | 5;
+export type Op = '=' | '>=' | '<=';
+
+export interface Requirement { tracciato: TrackId; op: Op; valore: Level }
+
+export interface Planet {
+  id: string;
+  nome: string;
+  pv: 1 | 2 | 3 | 4 | 5;
+  classe: 'minore' | 'media' | 'maggiore';
+  requisiti: Requirement[];          // da 2 a 5
+}
+
+export interface Card {
+  id: string;
+  tipo: 'subito' | 'fine';
+  nome: string;
+  testo: string;                      // testo stampato sulla carta
+  copie: number;                      // default 1
+  fx?: string;                        // id dell'effetto, se diverso da id (per le copie)
+}
+
+export interface PlayerState {
+  id: number;
+  nome: string;
+  colore: string;
+  bot: boolean;
+  mano: string[];                     // id di carte
+  scoperte: string[];                 // carte giocate scoperte (Segreto di stato)
+  riservaOmini: number;               // iniziale 9
+  riservaArmate: number;              // iniziale 12
+  mosseTurnoPrecedente: Move[];       // per il divieto d'inversione
+  saltaPesca: boolean;                // effetto Embargo
+  pescateQuestoTurno: string[];       // carte non ancora rivelabili
+  haRivelatoQuestoTurno: boolean;
+}
+
+export interface Move { tracciato: TrackId; da: Level; a: Level }
+
+export interface PlanetInPlay {
+  planetId: string;
+  fondatore: number;                  // id del giocatore che l'ha colonizzato
+  armate: Record<number, number>;     // playerId → numero di armate (0..2)
+}
+
+export interface GameState {
+  giocatori: PlayerState[];
+  tracciati: Record<TrackId, Level>;  // tutti a 3 all'inizio
+  mazzoPianeti: string[];
+  mercato: (string | null)[];         // esattamente 4 slot
+  scartiPianeti: string[];
+  mazzoCarte: string[];
+  scartiCarte: string[];
+  inGioco: PlanetInPlay[];
+  round: number;                      // 1-based
+  roundTotali: number;                // 8 / 6 / 5
+  turnoDi: number;                    // indice del giocatore
+  fase: 'A' | 'B' | 'C' | 'fine';
+  mosseRimaste: number;               // in fase A
+  mosseQuestoTurno: Move[];
+  azioniPlanciaUsate: number;
+  azioniPlanciaMax: number;           // 1, oppure 2 con Doppio mandato / Riforma
+  bloccoTracciati: { tracciato: TrackId; proprietario: number }[];  // Crisi di governo
+  bloccoNavale: { proprietario: number } | null;                    // Blocco navale
+  corsaAlloSpazio: boolean;           // flag della carta omonima
+  riformaInSospeso: boolean;
+  sussidiAttivi: boolean;
+  log: LogEntry[];
+  seed: number;
+}
+```
+
+**Invarianti che devono valere sempre** (vanno asserite nei test):
+
+- `tracciati[t]` è sempre un intero fra 1 e 5.
+- `mercato` ha sempre esattamente 4 elementi (possono essere `null` se il mazzo pianeti è esaurito).
+- Ogni `planetId` compare al massimo una volta in `inGioco`.
+- Per ogni pianeta in gioco e ogni giocatore: `armate[p] ≤ 2`.
+- Un pianeta in gioco ha esattamente un `fondatore`, che non cambia mai.
+- La somma di (riserva + pezzi in gioco) per ogni giocatore non aumenta mai.
+
+---
+
+## 4. I dati del gioco
+
+I file in `data/` sono la fonte di verità. **Non vanno duplicati nel codice**: il motore li importa e
+li valida all'avvio (numero di requisiti, operatori ammessi, livelli nel range, id univoci).
+
+### 4.1 Tracciati
+
+| id | Nome | Colore | Simbolo |
+|---|---|---|---|
+| MIL | Militare | `#b23a48` | scudo |
+| ECO | Economia | `#c8871b` | monete impilate |
+| SCI | Scienza | `#2f6fbf` | beuta da laboratorio |
+| CUL | Cultura | `#7d4fa8` | colonna classica |
+| NAT | Natura | `#1f7a4f` | foglia |
+| DIP | Diplomazia | `#17767f` | anelli intrecciati |
+
+I simboli sono forniti come path SVG in `data/icons.json`, disegnati su `viewBox="0 0 24 24"`. La
+stringa `CC` nei path va sostituita con il colore desiderato. Servono sia nell'interfaccia sia nei
+fogli stampabili.
+
+### 4.2 Pianeti
+
+36 tessere. Il valore in PV determina la classe: 1-2 PV = minore, 3 PV = media, 4-5 PV = maggiore.
+Nella versione stampata la classe si legge dallo spessore del bordo.
+
+Distribuzione: 16 minori, 12 medie, 8 maggiori; **95 PV** complessivi sul tavolo.
+Numero di requisiti per tessera: 16 tessere con 2, 12 con 3, 6 con 4, 2 con 5 (più requisiti = pianeta più difficile da far combaciare, e infatti più ricco).
+
+| Pianeta | PV | Classe | Requisiti |
+|---|---|---|---|
+| Amsterra | 1 | minore | MIL=3 · ECO≥4 |
+| Terrascia | 1 | minore | SCI=3 · CUL≤2 |
+| Kronoc | 1 | minore | NAT≥4 · DIP=3 |
+| Efuurd | 2 | minore | MIL≤2 · SCI=2 |
+| Grovania | 1 | minore | ECO=4 · CUL=3 |
+| Septurnia | 2 | minore | NAT=2 · DIP≥4 |
+| Partenonia | 2 | minore | MIL=4 · CUL≥4 |
+| Lordinia | 1 | minore | ECO≤2 · NAT=3 |
+| Kostazia | 2 | minore | SCI≥4 · DIP≤2 |
+| Baitello | 1 | minore | MIL=2 · ECO=3 |
+| Comorro | 2 | minore | CUL=2 · NAT≤2 |
+| Jaknasash | 2 | minore | SCI=4 · MIL≥4 |
+| Kepiri | 2 | minore | DIP=2 · ECO≥4 |
+| Saubipodia | 2 | minore | CUL=4 · SCI≤2 |
+| Pilsa Nord | 1 | minore | NAT=4 · MIL=3 |
+| Pilsa Sud | 2 | minore | DIP=4 · ECO=2 |
+| Pondravica | 3 | media | MIL=3 · SCI=3 · NAT=3 |
+| Salazei | 3 | media | ECO≥4 · CUL=3 · DIP≤2 |
+| Cascaricelsi | 3 | media | MIL≤2 · NAT≥4 · SCI=2 |
+| Isole Verende | 3 | media | ECO=3 · DIP≥4 · CUL=2 |
+| Laria Est | 3 | media | SCI≥4 · MIL=4 · ECO≤2 |
+| Kharvane | 3 | media | CUL≥4 · NAT=2 · DIP=3 |
+| Tàlarc | 3 | media | MIL=2 · ECO=4 · SCI=3 |
+| Karthéa | 3 | media | NAT≤2 · CUL=3 · DIP=4 |
+| Vesperia | 3 | media | SCI=2 · ECO=2 · MIL≥4 |
+| Neromare | 3 | media | DIP≤2 · NAT=4 · CUL≤2 |
+| Vetraria | 3 | media | ECO=3 · SCI=4 · DIP=3 |
+| Amsudia | 3 | media | MIL=3 · CUL=4 · NAT=3 |
+| Kharon | 4 | maggiore | MIL≥4 · ECO≤2 · SCI=3 · DIP=2 |
+| Elyssendrae | 4 | maggiore | CUL≥4 · NAT≥4 · DIP=3 · ECO=3 |
+| Miyppu | 4 | maggiore | SCI≤2 · MIL=2 · NAT=3 · CUL=2 |
+| Piryo | 4 | maggiore | ECO≥4 · DIP≥4 · MIL=3 · SCI=4 |
+| Selentia | 4 | maggiore | NAT=5 · CUL=3 · ECO=2 · DIP=3 |
+| Ovrida | 4 | maggiore | MIL=1 · SCI=3 · CUL=4 · NAT=2 |
+| Grovak | 5 | maggiore | MIL=4 · ECO=4 · SCI=2 · CUL=3 · DIP=2 |
+| Verusk | 5 | maggiore | DIP=5 · NAT=4 · ECO=3 · MIL=2 · SCI=3 |
+
+### 4.3 Carte Storia
+
+46 carte: **28 SUBITO** (effetto immediato alla rivelazione) e **18 FINE PARTITA** (restano in mano e
+danno PV alla fine). Elenco completo con gli effetti puntuali nelle sezioni 8 e 9.
+
+Il campo `copie` permette di avere più copie della stessa carta: il mazzo si costruisce espandendo
+quel campo. Una copia oltre la prima riceve un id derivato (`<id>#2`) e un campo `fx` che punta
+all'effetto originale, così la risoluzione resta una sola funzione per effetto.
+
+---
+
+## 5. Regolamento normativo
+
+### 5.1 Preparazione
+
+1. I 6 indicatori partono tutti dal **livello 3**.
+2. Si mescolano le 36 tessere Pianeta e se ne rivelano **4 nel Mercato**.
+3. Si mescola il mazzo Storia. **Dimensione del mazzo:** l'utente sceglie fra *completo* (46 carte) e
+   *ridotto* (26 carte estratte a caso dal mazzo mescolato). **Il ridotto è il default**, perché in
+   una partita si pescano solo 16-20 carte e un mazzo troppo grande diluisce le carte forti.
+4. Ogni giocatore riceve 9 omini e 12 armate del proprio colore. Nessuna carta in mano iniziale.
+5. Numero di round: **8** in 2 giocatori, **6** in 3, **5** in 4.
+
+### 5.2 Struttura del turno
+
+Ogni round, ogni giocatore esegue un turno completo nell'ordine fissato a inizio partita.
+
+**Fase A — Movimento politico (2 movimenti).** Sposti un indicatore di 1 livello per due volte, anche
+su indicatori diversi; muovendo due volte lo stesso indicatore nella stessa direzione ottieni un
+movimento da 2 livelli. Vale il **divieto d'inversione** (§7.1).
+
+**Fase B — Azione di plancia (massimo 1).** Se la Configurazione attuale soddisfa *tutti* i requisiti
+di una tessera, puoi:
+
+- **B1** giocare 1 Pianeta dal Mercato e mettervi 1 tuo omino. Il Mercato si rimpiazza subito dal
+  mazzo pianeti.
+- **B2** *dal round 3 in poi*, mettere 1 tua armata su un Pianeta già in gioco che sia giocabile con
+  la Configurazione attuale.
+
+Se più tessere matchano, se ne sceglie comunque **una sola**. La Fase B si può saltare.
+
+**Fase C — Carta Storia.** Peschi 1 carta. Il limite di mano è **3 carte**: se lo superi, ne scarti
+1 coperta a tua scelta. Una carta pescata in questo turno non è rivelabile prima del turno
+successivo, e puoi rivelare **al massimo 1 carta per turno**.
+
+### 5.3 Momento della rivelazione
+
+Nel gioco da tavolo la carta si può rivelare in qualunque momento del proprio turno. **Nella versione
+digitale la rivelazione avviene all'inizio del turno**, prima della Fase A. Questa è una
+semplificazione deliberata: tutte le 28 carte SUBITO restano giocabili, incluse Riforma e Doppio
+mandato che agiscono più avanti nel turno tramite dei flag. L'interfaccia deve dirlo esplicitamente e
+il regolamento stampato deve riportare la nota.
+
+### 5.4 Limiti sulle armate
+
+Su ogni Pianeta: massimo **1 omino + 2 armate per giocatore**. Inoltre la differenza fra il giocatore
+con più armate e quello con meno *fra i presenti su quel pianeta* non può superare 4.
+
+> Nota per chi implementa: con il tetto di 2 armate a testa la seconda condizione non può mai essere
+> violata. Va implementata comunque, perché è la regola scritta e perché una futura carta potrebbe
+> alzare il tetto.
+
+Le carte Storia possono infrangere questi vincoli **solo se lo dicono espressamente**.
+
+---
+
+## 6. Il motore: macchina a stati del turno
+
+```
+inizioTurno
+  ├─ scadono i blocchi di cui il giocatore di turno è proprietario
+  ├─ reset dei contatori di turno (mosse=2, azioniPlancia=0/1, flag a false)
+  ├─ opportunità di rivelare 1 carta SUBITO (facoltativa, una sola)
+  │     └─ risoluzione dell'effetto, che può modificare i contatori appena azzerati
+  ▼
+FASE A ── 2 movimenti (3 con Congiuntura favorevole) ──┐
+  │  si chiude quando mosseRimaste = 0                  │
+  │  oppure quando non esiste nessuna mossa legale      │
+  ▼                                                     │
+FASE B ── 0..azioniPlanciaMax azioni ─────────────────┐ │
+  │  si chiude quando le azioni sono esaurite o il     │ │
+  │  giocatore passa                                   │ │
+  ├─ se riformaInSospeso: mossa extra, e se apre un    │ │
+  │  match concede +1 azione di plancia                │ │
+  ▼                                                     │
+FASE C ── pesca ───────────────────────────────────────┘
+  │  se saltaPesca (Embargo): nessuna pesca, il flag si consuma
+  │  se mano > 3: scarto obbligatorio
+  ├─ se sussidiAttivi e nessuna azione di plancia eseguita: pesca 2
+  ▼
+fineTurno
+  ├─ mosseTurnoPrecedente ← mosseQuestoTurno
+  ├─ turnoDi avanza; se torna al primo giocatore, round++
+  └─ se round > roundTotali: punteggio finale
+```
+
+**Ordine di aggiornamento importante:** l'azzeramento dei contatori avviene *prima* della
+rivelazione della carta, così Congiuntura favorevole (+1 mossa) e Doppio mandato (+1 azione) non
+vengono sovrascritti.
+
+L'API pubblica del motore deve essere a comandi: `applyCommand(state, command): GameState`, con
+comandi del tipo `{ tipo: 'muovi', tracciato, direzione }`, `{ tipo: 'coloniza', slotMercato }`,
+`{ tipo: 'schiera', pianetaIndex }`, `{ tipo: 'passaFaseB' }`, `{ tipo: 'rivela', cartaId }`,
+`{ tipo: 'scegli', valore }`. Ogni comando illegale deve essere rifiutato dal motore, non solo
+disabilitato nell'interfaccia.
+
+**Scelte interattive.** Molti effetti richiedono una scelta (quale tracciato, quale avversario, quale
+pianeta). Il motore deve esporle come stato — `state.sceltaInSospeso = { titolo, opzioni[] }` — e non
+come callback: così il bot risponde con la stessa API dell'umano e i test possono pilotare tutto senza
+interfaccia.
+
+---
+
+## 7. Regole di legalità
+
+### 7.1 Divieto d'inversione
+
+Una mossa è descritta da `{ tracciato, da, a }` con `|da - a| = 1`.
+
+Una mossa `{ t, da, a }` è **illegale** se:
+
+1. `a` è fuori dall'intervallo 1-5, **oppure**
+2. il tracciato `t` è bloccato da Crisi di governo, **oppure**
+3. esiste in `mosseQuestoTurno` una mossa `{ t, da: a, a: da }` (le due mosse del turno si
+   annullerebbero), **oppure**
+4. esiste in `mosseTurnoPrecedente` del giocatore attivo una mossa `{ t, da: a, a: da }` (staresti
+   riportando indietro un indicatore che hai mosso nel turno scorso).
+
+**Eccezione dell'estremo.** Se per il giocatore attivo *non esiste nessuna mossa legale* su nessun
+tracciato, allora ogni mossa che rispetti i punti 1 e 2 torna legale. Quando l'eccezione si attiva, il
+log deve dirlo esplicitamente, altrimenti sembra un bug.
+
+La regola scritta parla di «un indicatore a un estremo senza altre mosse legali»; l'implementazione
+sopra è leggermente più larga (vale per qualsiasi tracciato) ed è voluta: serve solo a sbloccare
+situazioni di stallo che altrimenti bloccherebbero il turno.
+
+### 7.2 Match di una tessera
+
+```ts
+const soddisfa = (r: Requirement, tracce: Tracciati) => {
+  const v = tracce[r.tracciato];
+  return r.op === '=' ? v === r.valore : r.op === '>=' ? v >= r.valore : v <= r.valore;
+};
+const giocabile = (p: Planet, tracce: Tracciati) => p.requisiti.every(r => soddisfa(r, tracce));
+```
+
+### 7.3 Forza e controllo di un pianeta
+
+```
+forza(pianeta, giocatore) = (fondatore === giocatore ? 1 : 0) + armate[giocatore]
+```
+
+Il **controllore** è il giocatore con forza massima. **In caso di parità vince il fondatore**, cioè
+chi ha l'omino sulla tessera. Siccome il fondatore ha sempre forza ≥ 1, un pianeta ha sempre un
+controllore.
+
+«Essere presente» su un pianeta significa forza > 0.
+
+### 7.4 Piazzamento di un'armata
+
+Legale se e solo se:
+
+- `armate[giocatore] < 2`
+- la riserva di armate del giocatore è > 0
+- dopo il piazzamento, fra i presenti, max(armate) − min(armate) ≤ 4
+- *per la Fase B soltanto:* round ≥ 3, nessun Blocco navale attivo, e il pianeta è giocabile con la
+  Configurazione attuale
+
+Le carte che piazzano armate (Mobilitazione, Colonia penale, Corsa allo spazio, Espropriazione)
+ignorano le condizioni dell'ultimo punto ma **non** le prime tre.
+
+---
+
+## 8. Le 28 carte SUBITO: specifica d'effetto
+
+Ogni effetto è una funzione che riceve lo stato e il giocatore attivo e restituisce un nuovo stato,
+eventualmente passando per una o più scelte. **Ogni ramo deve terminare**: un effetto che non può
+applicarsi (nessun bersaglio valido) scrive una riga di log e prosegue senza bloccare il turno.
+
+| id | Nome | Testo sulla carta |
+|---|---|---|
+| `rivoluzione` | Rivoluzione | Muovi subito 1 indicatore di 1 livello (mossa extra: ignora il divieto d'inversione). |
+| `crisi` | Crisi di governo | Scegli un tracciato: nessuno può muoverne l'indicatore fino all'inizio del tuo prossimo turno. |
+| `mobilitazione` | Mobilitazione | Piazza 1 tua armata su un Pianeta in gioco, anche se le armate non sono ancora sbloccate e ignorando la Configurazione. |
+| `truppe` | Trasferimento di truppe | Sposta 1 tua armata da un Pianeta in gioco a un altro. |
+| `spionaggio` | Spionaggio | Guarda la mano di un avversario, poi pesca 1 carta. |
+| `rotte` | Nuove rotte | Scarta le 4 tessere del Mercato e rivelane 4 nuove. |
+| `doppio` | Doppio mandato | In questo turno puoi giocare fino a 2 Pianeti (se la Configurazione li rende giocabili). |
+| `elezioni` | Elezioni anticipate | Riporta 1 indicatore qualsiasi al livello 3 (centro). |
+| `propaganda` | Propaganda | Muovi subito 1 indicatore di 2 livelli nella stessa direzione (mossa extra). |
+| `embargo` | Embargo | Un avversario a tua scelta non pesca carte nel suo prossimo turno. |
+| `alleanza` | Alleanza fragile | Tu e un avversario a tua scelta pescate 1 carta ciascuno (prima tu). |
+| `sussidi` | Sussidi | Se in questo turno non hai giocato Pianeti né armate, pesca 2 carte. |
+| `riforma` | Riforma | Dopo la tua Fase B, muovi 1 indicatore di 1: se ora c'è match, puoi fare una seconda azione di plancia. |
+| `ritirata` | Ritirata forzata | Rimuovi 1 armata avversaria da un Pianeta su cui sei presente: torna al suo proprietario. |
+| `vertice` | Vertice galattico | Tutti gli indicatori a livello 1 o 5 si spostano di 1 verso il centro. |
+| `segreto` | Segreto di stato | Gioca questa carta scoperta davanti a te: vale 2 PV a fine partita (non conta nel limite di mano). |
+| `colpo` | Colpo di stato | Scambia fra loro le posizioni di 2 indicatori a tua scelta. |
+| `congiuntura` | Congiuntura favorevole | Questo turno hai 3 movimenti politici in Fase A invece di 2. |
+| `ambasciata` | Ambasciata galattica | Muovi 1 indicatore di 1 livello, poi pesca 1 carta. |
+| `esplorativa` | Missione esplorativa | Guarda le prime 3 carte del mazzo Storia: tienine 1, scarta le altre. |
+| `navale` | Blocco navale | Fino all'inizio del tuo prossimo turno nessuno può schierare armate in Fase B. |
+| `censimento` | Censimento galattico | Scarta 1 tessera del Mercato a tua scelta e rivelane una nuova. |
+| `corsa` | Corsa allo spazio | Se in questo turno colonizzi un Pianeta, piazzaci subito 1 tua armata (anche prima del round 3). |
+| `sabotaggio` | Sabotaggio | Un avversario a tua scelta scarta 1 carta a caso dalla mano. |
+| `penale` | Colonia penale | Piazza 1 tua armata su un Pianeta dove non sei ancora presente, ignorando la Configurazione. |
+| `esproprio` | Espropriazione | Su un Pianeta dove sei presente: rimuovi 1 armata avversaria e piazzane 1 tua. |
+| `rivolta` | Rivolta coloniale | Scegli un Pianeta: tutte le armate sopra tornano ai rispettivi proprietari. Gli omini restano. |
+| `trattato` | Trattato segreto | Scegli un avversario: scambiate 1 carta a caso dalle vostre mani. |
+
+### Specifica puntuale
+
+| id | Effetto da implementare |
+|---|---|
+| `rivoluzione` | Scelta fra tutte le coppie (tracciato, direzione) con destinazione nel range e tracciato non bloccato — **ignorando il divieto d'inversione**. Applica la mossa e la registra in `mosseQuestoTurno`. |
+| `crisi` | Scelta di un tracciato non già bloccato. Aggiunge `{ tracciato, proprietario: giocatoreAttivo }` a `bloccoTracciati`. Il blocco decade all'inizio del prossimo turno del proprietario. Vale per tutti, proprietario incluso. |
+| `mobilitazione` | Scelta fra i pianeti in gioco dove il piazzamento è legale (§7.4, primi tre punti). Aggiunge 1 armata. Non consuma l'azione di Fase B. |
+| `truppe` | Due scelte in sequenza: pianeta di partenza fra quelli dove hai ≥ 1 armata, pianeta d'arrivo fra gli altri dove il piazzamento è legale. Sposta 1 armata. |
+| `spionaggio` | Scelta di un avversario; mostra la sua mano (per un umano: una modale; per un bot: solo una riga di log). Poi pesca 1 carta. |
+| `rotte` | Tutte e 4 le tessere del Mercato vanno negli scarti pianeti e si rivelano 4 nuove tessere. |
+| `doppio` | `azioniPlanciaMax = 2`. Entrambe le azioni possono essere colonizzazioni. |
+| `elezioni` | Scelta fra i tracciati non bloccati che non sono già a 3. Imposta il livello a 3. Non è una «mossa»: non va registrata in `mosseQuestoTurno`. |
+| `propaganda` | Scelta fra le coppie (tracciato, direzione) tali che il livello finale (±2) sia nel range **e** il primo passo sia legale secondo §7.1. Applica due passi nella stessa direzione. |
+| `embargo` | Scelta di un avversario: `saltaPesca = true`. Si consuma alla sua prossima Fase C. |
+| `alleanza` | Il giocatore attivo pesca 1; poi sceglie un avversario che pesca 1. Entrambe le pescate rispettano il limite di mano. |
+| `sussidi` | `sussidiAttivi = true`. A fine turno, se `azioniPlanciaUsate === 0`, pesca 2 carte. |
+| `riforma` | `riformaInSospeso = true`. Alla chiusura della Fase B: scelta di una mossa singola legale (regole normali, §7.1); se dopo la mossa esiste almeno un match giocabile (tessera del Mercato colonizzabile, oppure pianeta in gioco su cui potresti schierare), `azioniPlanciaMax += 1` e si torna in Fase B. |
+| `ritirata` | Scelta fra le coppie (pianeta, avversario) tali che tu sei presente sul pianeta e quell'avversario ha ≥ 1 armata lì. Rimuove 1 armata avversaria, che torna nella sua riserva. |
+| `vertice` | Effetto automatico: ogni tracciato a 1 diventa 2, ogni tracciato a 5 diventa 4. Ignora i blocchi. |
+| `segreto` | La carta non va negli scarti: si sposta in `scoperte`. Non occupa posto nel limite di mano. Vale 2 PV alla fine. |
+| `colpo` | Scelta fra le coppie di tracciati (i, j) con i < j, entrambi non bloccati e con livelli diversi. Scambia i due livelli. Non registra mosse. |
+| `congiuntura` | `mosseRimaste += 1` (quindi 3 movimenti in Fase A). |
+| `ambasciata` | Scelta di una mossa singola legale (regole normali); applica; poi pesca 1 carta. Se non esiste nessuna mossa legale, pesca comunque. |
+| `esplorativa` | Pesca fino a 3 carte dal mazzo (rimescolando gli scarti se serve), le mostra, una scelta la fa entrare in mano (marcata come pescata questo turno), le altre vanno negli scarti. Poi verifica il limite di mano. |
+| `navale` | `bloccoNavale = { proprietario }`. Blocca l'azione B2 per **tutti**. Non blocca le armate piazzate dalle carte. Decade all'inizio del prossimo turno del proprietario. |
+| `censimento` | Scelta di uno dei 4 slot del Mercato: quella tessera va negli scarti e viene rimpiazzata dal mazzo. |
+| `corsa` | `corsaAlloSpazio = true`. Quando in questo turno viene colonizzato un pianeta, subito dopo il piazzamento dell'omino viene aggiunta 1 armata dello stesso giocatore su quel pianeta (se legale secondo §7.4, primi tre punti), e il flag si consuma. |
+| `sabotaggio` | Scelta di un avversario con almeno 1 carta in mano: una carta casuale della sua mano va negli scarti. |
+| `penale` | Scelta fra i pianeti in gioco dove la tua forza è **esattamente 0** e il piazzamento è legale. Aggiunge 1 armata. |
+| `esproprio` | Scelta fra le coppie (pianeta, avversario) tali che tu sei presente, il piazzamento di una tua armata è legale e quell'avversario ha ≥ 1 armata lì. Rimuove 1 armata avversaria **e** piazza 1 tua armata: oscillazione di 2 sul conteggio delle forze. |
+| `rivolta` | Scelta fra i pianeti con almeno 1 armata sopra. **Tutte** le armate di **tutti** i giocatori tornano nelle rispettive riserve. Gli omini restano, quindi il controllo torna di fatto al fondatore. |
+| `trattato` | Scelta di un avversario con almeno 1 carta. Una carta casuale di ciascuno passa all'altro. La carta ricevuta è marcata come pescata questo turno (non rivelabile subito). Se tu non hai carte, l'effetto fallisce con una riga di log. |
+
+---
+
+## 9. Le 18 carte FINE PARTITA: specifica di punteggio
+
+Restano in mano e si rivelano solo al calcolo finale. **Non sono mai giocabili durante la partita.**
+
+| id | Nome | Testo sulla carta |
+|---|---|---|
+| `egemonia` | Egemonia militare | +2 PV se controlli almeno 2 Pianeti con un requisito MIL. |
+| `commercio` | Impero commerciale | +2 PV se controlli almeno 2 Pianeti con un requisito ECO. |
+| `rinascimento` | Rinascimento | +2 PV se controlli almeno 2 Pianeti con un requisito CUL. |
+| `flotta` | Grande flotta | +1 PV ogni 2 tue armate presenti sui Pianeti. |
+| `espansione` | Espansione | +2 PV se hai omini su almeno 4 Pianeti. |
+| `simbolica` | Conquista simbolica | +3 PV se controlli il Pianeta con più armate totali sopra. |
+| `trionfo` | Trionfo diplomatico | +2 PV se controlli almeno 2 Pianeti con un requisito DIP. |
+| `custodi` | Custodi della natura | +2 PV se controlli almeno 2 Pianeti con un requisito NAT. |
+| `culla` | Culla della civiltà | +2 PV se controlli almeno 2 Pianeti con un requisito SCI. |
+| `fortezza` | Fortezza orbitale | +1 PV per ogni Pianeta su cui hai 2 armate. |
+| `minore` | Impero minore | +2 PV se controlli almeno 3 Pianeti minori (1-2 PV). |
+| `corona` | Corona galattica | +3 PV se controlli almeno 1 Pianeta maggiore (4-5 PV). |
+| `equilibrio` | Equilibrio politico | +3 PV se i Pianeti che controlli hanno requisiti di almeno 4 tracciati diversi. |
+| `rete` | Rete commerciale | +1 PV ogni 2 Pianeti che controlli. |
+| `contatto` | Primo contatto | +2 PV se sei presente (omino o armata) su almeno 5 Pianeti. |
+| `modello` | Colonia modello | +3 PV se controlli il Pianeta di valore più alto fra quelli in gioco. |
+| `concordia` | Concordia | +2 PV se controlli almeno 2 Pianeti su cui nessun avversario è presente. |
+| `totale` | Egemonia totale | +4 PV se controlli almeno 4 Pianeti. |
+
+### Specifica puntuale
+
+Nelle formule: `controllati` = pianeti in gioco di cui il giocatore è controllore (§7.3); `armate` =
+totale delle sue armate su tutti i pianeti; `omini` = numero di pianeti di cui è fondatore.
+
+| id | Punteggio |
+|---|---|
+| `egemonia` | `controllati` con un requisito MIL ≥ 2 → +2 |
+| `commercio` | idem con ECO → +2 |
+| `rinascimento` | idem con CUL → +2 |
+| `trionfo` | idem con DIP → +2 |
+| `custodi` | idem con NAT → +2 |
+| `culla` | idem con SCI → +2 |
+| `flotta` | `floor(armate / 2)` |
+| `espansione` | `omini ≥ 4` → +2 |
+| `simbolica` | sia `M` il massimo di armate totali su un singolo pianeta (somma di tutti i giocatori), con `M > 0`: se il giocatore controlla almeno uno dei pianeti con esattamente `M` armate → +3 |
+| `fortezza` | +1 per ogni pianeta dove il giocatore ha **2** armate |
+| `minore` | almeno 3 `controllati` di classe minore (pv ≤ 2) → +2 |
+| `corona` | almeno 1 `controllato` di classe maggiore (pv ≥ 4) → +3 |
+| `equilibrio` | unione dei tracciati citati dai requisiti dei `controllati`: se ha cardinalità ≥ 4 → +3 |
+| `rete` | `floor(controllati / 2)` |
+| `contatto` | presente (forza > 0) su almeno 5 pianeti → +2 |
+| `modello` | sia `V` il PV massimo fra i pianeti **in gioco**: se ne controlla almeno uno con `pv === V` → +3 |
+| `concordia` | almeno 2 `controllati` su cui nessun avversario è presente → +2 |
+| `totale` | `controllati ≥ 4` → +4 |
+
+---
+
+## 10. Punteggio finale
+
+Al termine dell'ultimo round, per ciascun giocatore:
+
+1. **Omini:** +1 PV per ogni omino in gioco (= per ogni pianeta di cui è fondatore).
+2. **Pianeti controllati:** +PV della tessera per ogni pianeta di cui è controllore (§7.3).
+3. **Carte SUBITO rimaste coperte in mano:** +1 PV ciascuna.
+4. **Segreto di stato** scoperto davanti a sé: +2 PV ciascuno.
+5. **Carte FINE PARTITA in mano:** si rivelano e si risolvono secondo §9.
+
+**Spareggio**, in quest'ordine: più omini in gioco → più armate in gioco → **ultimo nell'ordine di
+turno** (chi gioca più tardi vince la parità).
+
+Il risultato deve essere presentato con il dettaglio voce per voce, non solo il totale: serve
+all'autore per capire da dove arrivano i punti quando bilancia il gioco.
+
+---
+
+## 11. L'avversario artificiale
+
+Il bot deve essere **onesto**: usa solo informazioni pubbliche (tracciati, Mercato, pianeti in gioco,
+numero di carte in mano altrui) e la propria mano. Non legge le mani avversarie né il mazzo.
+
+### 11.1 Funzione di valutazione
+
+Data una Configurazione ipotetica `T`, il valore per il bot `p` è:
+
+```
+valore(T) = miglioreAzione(T) + flessibilità(T) − regalo(T) + rumore
+```
+
+- `miglioreAzione` = massimo fra:
+  - per ogni tessera del Mercato giocabile con `T`: `pv * 10 + 6`
+  - per ogni pianeta in gioco dove potrebbe schierare (se round ≥ 3 e nessun blocco navale):
+    `pv * 9` se l'armata gli **fa conquistare** il controllo che non aveva, `pv * 2.2` se lo
+    consolida, `pv * 0.8` altrimenti
+- `flessibilità` = 1.2 per ogni tessera del Mercato giocabile + 0.5 per ogni pianeta in gioco su cui
+  potrebbe schierare (misura quante porte restano aperte)
+- `regalo` = 0.5 × Σ (pv × 0.35) sulle tessere del Mercato che `T` rende giocabili — penalizza le
+  configurazioni che servono anche agli altri
+- `rumore` = valore casuale in [0, 0.9), per evitare bot identici e prevedibili
+
+### 11.2 Fase A
+
+Enumera tutte le sequenze di 2 mosse legali (al massimo 12 × 12 = 144, praticamente istantaneo),
+valuta la Configurazione risultante e sceglie la migliore. Se dopo la prima mossa non esiste una
+seconda mossa legale, valuta la configurazione a una mossa sola.
+
+### 11.3 Fase B
+
+Sceglie l'azione di valore massimo con la stessa scala della §11.1. Se nessuna azione è disponibile,
+passa.
+
+### 11.4 Rivelazione delle carte
+
+Il bot valuta le carte rivelabili in ordine di mano e rivela la prima che supera il proprio test. Il
+costo-opportunità è reale: una carta SUBITO lasciata coperta vale 1 PV, quindi il bot non deve
+rivelare a vuoto.
+
+| Carta | Rivela se |
+|---|---|
+| `segreto` | sempre (è un guadagno netto di 1 PV) |
+| `congiuntura` | sempre |
+| `doppio` | almeno 2 tessere del Mercato sono giocabili |
+| `mobilitazione` | esiste un pianeta dove +1 armata gli fa conquistare il controllo |
+| `esproprio` | esiste una coppia (pianeta, avversario) dove lo scambio gli fa conquistare il controllo |
+| `rivolta` | esiste un pianeta che non controlla e dove azzerare le armate glielo farebbe controllare |
+| `ritirata` | è presente su un pianeta che non controlla e dove un avversario ha armate |
+| `penale` | esiste un pianeta da 3+ PV dove non è presente e può schierare |
+| `rivoluzione`, `propaganda`, `elezioni`, `colpo`, `rotte`, `censimento` | nessuna tessera del Mercato è giocabile e round ≥ 2 |
+| `ambasciata` | nessuna tessera del Mercato è giocabile |
+| `corsa` | almeno una tessera del Mercato è giocabile |
+| `navale` | round ≥ 3, controlla almeno un pianeta, con probabilità 0.6 |
+| `esplorativa` | con probabilità 0.45 |
+| `sabotaggio` | con probabilità 0.4 |
+| `embargo` | con probabilità 0.35 |
+| `crisi` | round ≥ 3, con probabilità 0.5 |
+| `alleanza` | con probabilità 0.3 |
+| `trattato` | con probabilità 0.2 |
+
+Dove la tabella non dice nulla, non rivela.
+
+### 11.5 Scelte del bot dentro gli effetti
+
+- **mossa** → la Configurazione risultante di valore massimo
+- **blocco tracciato** (Crisi) → il tracciato citato dal maggior numero di tessere del Mercato
+- **piazzamento armata** → il pianeta dove conquista il controllo, altrimenti quello di PV più alto
+- **bersaglio ostile** (Embargo, Sabotaggio) → l'avversario in testa, stimato come
+  `Σ (omini + pv dei pianeti controllati)`
+- **bersaglio amichevole** (Alleanza, Trattato) → l'avversario più debole con lo stesso stimatore
+- **tessera da scartare** (Censimento) → una non giocabile, di PV più alto
+- **carta da scartare** (limite di mano) → prima le SUBITO generiche, poi le FINE, mai Segreto di stato
+- **carta da tenere** (Missione esplorativa) → prima Segreto di stato, poi le FINE, poi le SUBITO
+
+Tutte le scelte del bot devono essere deterministiche a parità di seed.
+
+---
+
+## 12. Interfaccia
+
+### 12.1 Design tokens
+
+```css
+--bg: #f4f2ec;      /* sfondo pagina */
+--panel: #fffdf8;   /* pannelli */
+--ink: #1d2230;     /* testo */
+--muted: #6b7280;   /* testo secondario */
+--line: #d9d5ca;    /* bordi */
+--accent: #1f3a68;  /* blu istituzionale: titoli, bottoni, barra azione */
+```
+
+Titoli in un serif (Georgia o equivalente), corpo in sans di sistema. L'estetica di riferimento è
+quella del print & play dell'autore: sobria, tipografica, niente gradienti né ombre marcate.
+
+### 12.2 Schermate
+
+**Preparazione.** Dimensione del mazzo (ridotto 26 di default / completo 46), numero di giocatori
+(2/3/4 con il conteggio dei round accanto), e per ogni posto nome e tipo (umano / bot).
+
+**Partita.** Tre colonne che collassano in verticale sotto i 760 px:
+
+- *sinistra:* i 6 tracciati e il pannello giocatori
+- *centro:* Mercato (4 tessere) e Pianeti in gioco
+- *destra:* la mano del giocatore di turno e il diario
+
+In cima, una **barra azione** che dice sempre di chi è il turno, in che fase si è, cosa si può fare e
+quanti movimenti o azioni restano. È l'elemento più importante dell'interfaccia: un giocatore nuovo
+deve poter giocare leggendo solo quella.
+
+**Fine partita.** Classifica con il dettaglio voce per voce di ogni giocatore.
+
+### 12.3 I tracciati
+
+Sei colonne. Testata colorata con il simbolo SVG, la sigla e il nome esteso. Sotto, 5 celle dal
+livello 5 in alto al livello 1 in basso; la cella attuale è piena del colore del tracciato. Un
+tracciato bloccato mostra un lucchetto.
+
+Sopra e sotto ogni colonna, due frecce ▲ ▼ che in Fase A eseguono la mossa. **Le mosse illegali
+devono essere disabilitate**, non solo rifiutate dopo il clic.
+
+### 12.4 Le tessere
+
+Mostrano classe, nome, PV in un cerchio scuro e i requisiti. Nel digitale i requisiti sono riquadri
+testuali (`MIL =3`) che si evidenziano in verde con una spunta quando sono soddisfatti; una tessera
+interamente soddisfatta ha bordo verde e, se l'azione è disponibile, un pulsante «▶ COLONIZZA» o
+«▶ SCHIERA ARMATA».
+
+I pianeti in gioco mostrano i pezzi presenti (● omino, ▲ armata, nei colori dei giocatori) e il nome
+di chi li controlla in quel momento.
+
+### 12.5 Hotseat
+
+Se ci sono almeno due giocatori umani, fra un turno e l'altro compare una schermata «passa il
+dispositivo a X» e la mano resta nascosta finché il giocatore di turno non conferma. Con un solo umano
+la schermata non appare.
+
+### 12.6 Diario
+
+Ogni evento rilevante (mosse, colonizzazioni, carte rivelate, blocchi, eccezione dell'inversione)
+produce una riga, con un separatore all'inizio di ogni round. È lo strumento principale di debug e di
+bilanciamento: deve essere verboso e in italiano.
+
+---
+
+## 13. Generatore print & play
+
+Un comando `npm run print` genera un PDF A4 pronto da stampare, **ricavando tutto dagli stessi JSON in
+`data/`**: aggiungere una carta deve aggiornare il PDF senza ritocchi manuali.
+
+Tecnica consigliata: comporre HTML con unità in millimetri e `@page { margin: 0 }`, poi stampare con
+Playwright (`page.pdf({ format: 'A4', printBackground: true })`). Due documenti separati, uno
+verticale e uno orizzontale per la plancia, uniti alla fine.
+
+### 13.1 Contenuto, in ordine
+
+| Pagina | Contenuto |
+|---|---|
+| 1 | Regolamento su 3 colonne |
+| 2 | Aiuti giocatore: 2 per foglio, da ritagliare |
+| 3 | Plancia (A4 **orizzontale**) |
+| 4-6 | Tessere Pianeta: 12 per foglio, 58 × 68 mm |
+| 7-12 | Carte Storia: 9 per foglio, 63 × 88 mm |
+| 13 | Segnalini |
+
+Totale 13 pagine. I retri delle carte sono esclusi su richiesta dell'autore: in testa ai fogli delle
+carte va la nota di stampare su carta spessa o incollare su cartoncino.
+
+### 13.2 La tessera stampata
+
+Questa è la differenza più importante rispetto al digitale. Sulla tessera **non** si stampano i
+requisiti in forma testuale, ma una **miniatura dei 6 tracciati**, nello stesso ordine e con lo stesso
+orientamento della plancia (5 in alto, 1 in basso) e con lo stesso simbolo in testa a ogni colonna.
+
+- le caselle **piene del colore del tracciato** sono i livelli che soddisfano il requisito
+- le caselle bianche appartengono a un tracciato che conta, ma a un livello sbagliato
+- le colonne **grigie e scariche** sono tracciati che quel pianeta ignora
+
+Così la lettura diventa geometrica e i simboli ≥ e ≤ spariscono: una casella accesa significa
+«esattamente quel livello», due in alto significano ≥4, due in basso ≤2.
+
+Sotto la miniatura, un riquadro tratteggiato ospita omini e armate. Il valore della tessera si legge
+anche dallo spessore del bordo: 0,5 mm minore, 0,8 mm media, 1,2 mm maggiore.
+
+### 13.3 La plancia
+
+A4 orizzontale: a sinistra i 6 tracciati (colonne da 30 mm, celle da 19 mm) con le testate colorate e
+i simboli; a destra il segnaround da 1 a 8 e il promemoria del turno; in basso la striscia del Mercato
+con 4 spazi tratteggiati.
+
+### 13.4 I segnalini
+
+Per ciascuno dei 4 colori: 9 omini (●) e 12 armate (▲), quadretti da 13 mm con bordo e simbolo nel
+colore del giocatore. Più i 6 indicatori dei tracciati, dischi da 17 mm con la sigla.
+
+---
+
+## 14. Piano di test
+
+I test non sono un extra: sono il modo in cui si verifica che le regole siano implementate davvero.
+Tutti devono girare con `npm test` senza browser.
+
+### 14.1 Regole
+
+- muovere un indicatore da 3 a 4 e poi tentare 4 → 3 nello stesso turno: **illegale**
+- muovere da 3 a 4 in un turno e tentare 4 → 3 nel turno successivo: **illegale**
+- nello stesso scenario, 4 → 5 resta **legale**
+- un tracciato bloccato da Crisi di governo non è muovibile da nessuno, proprietario incluso, e si
+  sblocca all'inizio del suo prossimo turno
+- `canAddArmy` è falso con 2 armate già presenti, con riserva esaurita, e in Fase B con round < 3 o
+  blocco navale attivo
+- `giocabile()` verificato su almeno un pianeta per ciascun operatore (`=`, `≥`, `≤`)
+- il controllo in caso di parità va al fondatore
+
+### 14.2 Carte
+
+Per **ciascuna** delle 28 carte SUBITO: a partire da uno stato sintetico con round 4, 3 pianeti in
+gioco con armate miste e mani non vuote, rivelare la carta e verificare che (a) non lanci eccezioni,
+(b) il turno prosegua fino alla fine della partita. Una carta che non chiama mai il proprio
+completamento blocca il gioco: questo test lo intercetta.
+
+Per le 18 carte FINE PARTITA: uno scenario costruito a mano con valori attesi calcolati a penna. Ad
+esempio, con un giocatore che controlla Amsterra (1 PV), Pondravica (3), Grovak (5) ed Elyssendrae (4),
+con 2 armate su Amsterra, 2 su Pondravica e 1 su Elyssendrae: `fortezza` = 2, `corona` = 3,
+`equilibrio` = 3, `rete` = 2, `contatto` = 0, `modello` = 3, `concordia` = 2, `totale` = 4,
+`minore` = 0, `culla` = 2.
+
+### 14.3 Partite complete
+
+Almeno 12 partite con soli bot (4 per ciascuna configurazione da 2, 3 e 4 giocatori), a velocità
+piena, verificando che:
+
+- la partita **termini** entro il numero di round previsto (un test che va in timeout segnala un
+  effetto che non chiude)
+- nessuna eccezione
+- nessun pianeta duplicato in gioco
+- nessun giocatore con più di 2 armate su un pianeta
+- nessuna violazione del divieto d'inversione: si ottiene sostituendo la funzione che applica le mosse
+  con una versione che registra ogni applicazione illegale, e controllando che l'elenco resti vuoto
+  tranne quando la carta Rivoluzione è stata appena rivelata
+- i punteggi finali cadano in un intervallo plausibile (storicamente 11-27 PV)
+
+### 14.4 Determinismo
+
+Due partite con lo stesso seed e le stesse decisioni devono produrre stati identici. Serve per
+riprodurre i bug: il seed va mostrato nell'interfaccia di fine partita.
+
+---
+
+## 15. Milestone consigliate
+
+Ordine di costruzione pensato per avere qualcosa di verificabile a ogni passo.
+
+1. **Dati e tipi.** Caricamento e validazione dei JSON, tipi, test che contano 36 pianeti, 46 carte e
+   verificano la coerenza dei requisiti.
+2. **Regole pure.** Match, forza, controllo, legalità delle mosse, limiti armate. Test §14.1 verdi.
+3. **Turno senza carte.** Fasi A e B, mercato, round, fine partita, punteggio base (omini + pianeti).
+   Una partita si può già giocare, solo senza mazzo Storia.
+4. **Punteggio completo** e carte FINE PARTITA. Test §14.2 (seconda parte) verdi.
+5. **Carte SUBITO**, tutte e 28, con il sistema di scelte in sospeso. Test §14.2 (prima parte) verdi.
+6. **Bot.** Test §14.3 verdi: a questo punto il gioco gira da solo.
+7. **Interfaccia.** Solo ora: il motore è già dimostrato corretto.
+8. **Print & play.**
+
+Il punto 7 va dopo il 6 di proposito. Costruire l'interfaccia su un motore non testato significa
+scoprire gli errori di regole attraverso i clic, che è il modo più lento possibile.
+
+---
+
+## 16. Glossario
+
+| Termine | Significato |
+|---|---|
+| **Configurazione** | la combinazione delle posizioni dei 6 indicatori |
+| **Tracciato** | una delle 6 scale politiche, da 1 a 5, con un solo indicatore condiviso |
+| **Tessera / Pianeta** | una delle 36 tessere colonizzabili |
+| **Mercato** | i 4 pianeti scoperti e disponibili alla colonizzazione |
+| **Omino** | il pezzo che segna la colonizzazione; 1 solo per pianeta, del fondatore |
+| **Armata** | pezzo che aggiunge forza; max 2 per giocatore per pianeta |
+| **Fondatore** | chi ha colonizzato il pianeta; vince le parità di forza |
+| **Controllore** | chi ha più forza su un pianeta e ne prende i PV a fine partita |
+| **Match** | una tessera i cui requisiti sono tutti soddisfatti dalla Configurazione |
+| **PV** | punti vittoria |

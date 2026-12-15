@@ -1,0 +1,41 @@
+import { pianetiControllati, planetDef, type GameState } from '../engine';
+import { ColorDot, Pezzo } from './Pieces';
+
+export function PlayerPanel({ s }: { s: GameState }) {
+  return (
+    <section className="panel" aria-label="Giocatori">
+      <h2 className="panel-title">Giocatori</h2>
+      <ul className="players">
+        {s.giocatori.map((p) => {
+          const ctrl = pianetiControllati(s, p.id);
+          const pv = ctrl.reduce((a, x) => a + planetDef(x.planetId).pv, 0);
+          const diTurno = s.fase !== 'fine' && s.turnoDi === p.id;
+          return (
+            <li key={p.id} className={`player${diTurno ? ' di-turno' : ''}`}>
+              <div className="player-name">
+                <ColorDot colore={p.colore} />
+                <b>{p.nome}</b>
+                {p.bot && <span className="tag">bot</span>}
+                {diTurno && <span className="tag tag-turno">di turno</span>}
+                {p.saltaPesca && <span className="tag tag-warn">embargo</span>}
+              </div>
+              <div className="player-stats">
+                <span title="Omini in riserva">
+                  <Pezzo tipo="omino" colore={p.colore} size={12} /> {p.riservaOmini}
+                </span>
+                <span title="Armate in riserva">
+                  <Pezzo tipo="armata" colore={p.colore} size={12} /> {p.riservaArmate}
+                </span>
+                <span title="Carte in mano">carte {p.mano.length}</span>
+                {p.scoperte.length > 0 && <span title="Segreto di stato scoperto">segreti {p.scoperte.length}</span>}
+                <span title="Pianeti controllati e loro PV">
+                  controlla {ctrl.length} {ctrl.length === 1 ? 'pianeta' : 'pianeti'} ({pv} PV)
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

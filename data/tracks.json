@@ -1,0 +1,38 @@
+[
+ {
+  "id": "MIL",
+  "nome": "Militare",
+  "colore": "#b23a48",
+  "simbolo": "scudo"
+ },
+ {
+  "id": "ECO",
+  "nome": "Economia",
+  "colore": "#c8871b",
+  "simbolo": "monete"
+ },
+ {
+  "id": "SCI",
+  "nome": "Scienza",
+  "colore": "#2f6fbf",
+  "simbolo": "beuta"
+ },
+ {
+  "id": "CUL",
+  "nome": "Cultura",
+  "colore": "#7d4fa8",
+  "simbolo": "colonna"
+ },
+ {
+  "id": "NAT",
+  "nome": "Natura",
+  "colore": "#1f7a4f",
+  "simbolo": "foglia"
+ },
+ {
+  "id": "DIP",
+  "nome": "Diplomazia",
+  "colore": "#17767f",
+  "simbolo": "anelli"
+ }
+]

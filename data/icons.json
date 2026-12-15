@@ -1,0 +1,26 @@
+{
+ "MIL": {
+  "viewBox": "0 0 24 24",
+  "paths": "<path d=\"M12 2.2 20.6 5.2 V11 C20.6 16.2 17 20.3 12 21.9 7 20.3 3.4 16.2 3.4 11 V5.2 Z\" fill=\"none\" stroke=\"CC\" stroke-width=\"2.1\" stroke-linejoin=\"round\"/>"
+ },
+ "ECO": {
+  "viewBox": "0 0 24 24",
+  "paths": "<ellipse cx=\"12\" cy=\"6.4\" rx=\"8.2\" ry=\"3.1\" fill=\"none\" stroke=\"CC\" stroke-width=\"2\"/><path d=\"M3.8 6.4 V12 C3.8 13.7 7.5 15.1 12 15.1 16.5 15.1 20.2 13.7 20.2 12 V6.4\" fill=\"none\" stroke=\"CC\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M3.8 12 V17.6 C3.8 19.3 7.5 20.7 12 20.7 16.5 20.7 20.2 19.3 20.2 17.6 V12\" fill=\"none\" stroke=\"CC\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
+ },
+ "SCI": {
+  "viewBox": "0 0 24 24",
+  "paths": "<path d=\"M9.2 2.6 V9.4 L3.9 18.7 C3.1 20.1 4.1 21.8 5.7 21.8 H18.3 C19.9 21.8 20.9 20.1 20.1 18.7 L14.8 9.4 V2.6 Z\" fill=\"none\" stroke=\"CC\" stroke-width=\"2.1\" stroke-linejoin=\"round\"/><path d=\"M7.6 2.6 H16.4 M6.6 15.2 H17.4\" stroke=\"CC\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
+ },
+ "CUL": {
+  "viewBox": "0 0 24 24",
+  "paths": "<path d=\"M3.2 4.4 H20.8 M2.4 21 H21.6\" stroke=\"CC\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path d=\"M7.4 6.6 V18.6 M12 6.6 V18.6 M16.6 6.6 V18.6\" stroke=\"CC\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
+ },
+ "NAT": {
+  "viewBox": "0 0 24 24",
+  "paths": "<path d=\"M20.8 3.2 C10.6 3.8 4.4 8.4 4.4 14.6 4.4 17.2 5.5 19.3 7.4 20.6 12.4 15.6 17 10.9 20.8 3.2 Z\" fill=\"CC\"/><path d=\"M3.6 21.6 L8.4 16.6\" stroke=\"CC\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>"
+ },
+ "DIP": {
+  "viewBox": "0 0 24 24",
+  "paths": "<circle cx=\"8.6\" cy=\"12\" r=\"6.2\" fill=\"none\" stroke=\"CC\" stroke-width=\"2.1\"/><circle cx=\"15.4\" cy=\"12\" r=\"6.2\" fill=\"none\" stroke=\"CC\" stroke-width=\"2.1\"/>"
+ }
+}

@@ -1,0 +1,79 @@
+// Creazione della partita (SPEC §5.1).
+
+import { PLANETS, expandDeck } from './data';
+import { log } from './ops';
+import { shuffle } from './rng';
+import { roundPerGiocatori } from './rules';
+import { startTurn } from './turn';
+import type { GameConfig, GameState, PlayerState } from './types';
+
+export const COLORI_GIOCATORI = ['#e8590c', '#c2255c', '#f2c200', '#343a40'] as const;
+export const NOMI_COLORI = ['Arancio', 'Magenta', 'Giallo', 'Nero'] as const;
+export const DIMENSIONE_MAZZO_RIDOTTO = 26;
+export const OMINI_INIZIALI = 9;
+export const ARMATE_INIZIALI = 12;
+
+export function createGame(cfg: GameConfig): GameState {
+  const n = cfg.giocatori.length;
+  if (n < 2 || n > 4) throw new Error('Servono da 2 a 4 giocatori.');
+
+  const giocatori: PlayerState[] = cfg.giocatori.map((g, i) => ({
+    id: i,
+    nome: g.nome.trim() || `Giocatore ${i + 1}`,
+    colore: COLORI_GIOCATORI[i],
+    bot: g.bot,
+    mano: [],
+    scoperte: [],
+    riservaOmini: OMINI_INIZIALI,
+    riservaArmate: ARMATE_INIZIALI,
+    mosseTurnoPrecedente: [],
+    saltaPesca: false,
+    pescateQuestoTurno: [],
+    haRivelatoQuestoTurno: false,
+  }));
+
+  const s: GameState = {
+    giocatori,
+    tracciati: { MIL: 3, ECO: 3, SCI: 3, CUL: 3, NAT: 3, DIP: 3 },
+    mazzoPianeti: [],
+    mercato: [null, null, null, null],
+    scartiPianeti: [],
+    mazzoCarte: [],
+    scartiCarte: [],
+    inGioco: [],
+    round: 1,
+    roundTotali: roundPerGiocatori(n),
+    turnoDi: 0,
+    fase: 'A',
+    mosseRimaste: 2,
+    mosseQuestoTurno: [],
+    azioniPlanciaUsate: 0,
+    azioniPlanciaMax: 1,
+    bloccoTracciati: [],
+    bloccoNavale: null,
+    corsaAlloSpazio: false,
+    riformaInSospeso: false,
+    sussidiAttivi: false,
+    log: [],
+    seed: cfg.seed,
+    rng: cfg.seed | 0,
+    mazzo: cfg.mazzo,
+    finestraRivelazione: true,
+    sceltaInSospeso: null,
+    coda: [],
+    comandi: 0,
+  };
+
+  s.mazzoPianeti = shuffle(s, PLANETS.map((p) => p.id));
+  s.mercato = [0, 1, 2, 3].map(() => s.mazzoPianeti.shift() ?? null);
+  const mazzo = shuffle(s, expandDeck());
+  s.mazzoCarte = cfg.mazzo === 'ridotto' ? mazzo.slice(0, DIMENSIONE_MAZZO_RIDOTTO) : mazzo;
+
+  log(
+    s,
+    `Nuova partita: ${n} giocatori, ${s.roundTotali} round, mazzo Storia ${cfg.mazzo} (${s.mazzoCarte.length} carte), seed ${cfg.seed}.`,
+    'info',
+  );
+  startTurn(s);
+  return s;
+}

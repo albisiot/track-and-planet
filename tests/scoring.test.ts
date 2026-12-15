@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { CARDS, calcolaPunteggi, createGame, punteggioFine, type GameState } from '../src/engine';
+
+function scenario(): GameState {
+  const s = structuredClone(
+    createGame({
+      giocatori: [
+        { nome: 'Anna', bot: true },
+        { nome: 'Bruno', bot: true },
+      ],
+      mazzo: 'completo',
+      seed: 7,
+    }),
+  );
+  const ids = ['amsterra', 'pondravica', 'grovak', 'elyssendrae'];
+  s.inGioco = [
+    { planetId: 'amsterra', fondatore: 0, armate: { 0: 2 } },
+    { planetId: 'pondravica', fondatore: 0, armate: { 0: 2 } },
+    { planetId: 'grovak', fondatore: 0, armate: {} },
+    { planetId: 'elyssendrae', fondatore: 0, armate: { 0: 1 } },
+  ];
+  s.mazzoPianeti = s.mazzoPianeti.filter((x) => !ids.includes(x));
+  s.mercato = s.mercato.map((x) => (x && ids.includes(x) ? null : x));
+  s.giocatori[0].riservaOmini = 5;
+  s.giocatori[0].riservaArmate = 7;
+  return s;
+}
+
+describe('carte FINE PARTITA (§9, esempio di §14.2)', () => {
+  const attesi: Record<string, number> = {
+    fortezza: 2,
+    corona: 3,
+    equilibrio: 3,
+    rete: 2,
+    contatto: 0,
+    modello: 3,
+    concordia: 2,
+    totale: 4,
+    minore: 0,
+    culla: 2,
+  };
+  for (const [id, pv] of Object.entries(attesi)) {
+    it(`${id} = ${pv}`, () => expect(punteggioFine(scenario(), 0, id)).toBe(pv));
+  }
+
+  it('le altre carte nello stesso scenario', () => {
+    const s = scenario();
+    // MIL: amsterra, pondravica, grovak → 3 ≥ 2
+    expect(punteggioFine(s, 0, 'egemonia')).toBe(2);
+    // ECO: amsterra, grovak, elyssendrae
+    expect(punteggioFine(s, 0, 'commercio')).toBe(2);
+    // CUL: grovak, elyssendrae
+    expect(punteggioFine(s, 0, 'rinascimento')).toBe(2);
+    // DIP: grovak, elyssendrae
+    expect(punteggioFine(s, 0, 'trionfo')).toBe(2);
+    // NAT: pondravica, elyssendrae
+    expect(punteggioFine(s, 0, 'custodi')).toBe(2);
+    // 5 armate → 2
+    expect(punteggioFine(s, 0, 'flotta')).toBe(2);
+    // 4 omini
+    expect(punteggioFine(s, 0, 'espansione')).toBe(2);
+    // massimo di armate su un pianeta = 2 (amsterra e pondravica), controllati da Anna
+    expect(punteggioFine(s, 0, 'simbolica')).toBe(3);
+    // Bruno non ha nulla
+    for (const c of CARDS.filter((c) => c.tipo === 'fine')) expect(punteggioFine(s, 1, c.id), c.id).toBe(0);
+  });
+
+  it('il dettaglio del punteggio finale è voce per voce', () => {
+    const s = scenario();
+    s.giocatori[0].mano = ['totale', 'congiuntura'];
+    s.giocatori[0].scoperte = ['segreto'];
+    const [primo] = calcolaPunteggi(s);
+    expect(primo.nome).toBe('Anna');
+    const v = Object.fromEntries(primo.voci.map((x) => [x.etichetta, x.pv]));
+    expect(v['Omini in gioco']).toBe(4);
+    expect(v['Pianeti controllati']).toBe(13);
+    expect(v['Carte SUBITO coperte']).toBe(1);
+    expect(v['Segreto di stato']).toBe(2);
+    expect(v['Egemonia totale']).toBe(4);
+    expect(primo.totale).toBe(24);
+  });
+});
+
+describe('spareggio (§10)', () => {
+  it('a parità di tutto vince chi gioca più tardi', () => {
+    const s = structuredClone(scenario());
+    s.inGioco = [];
+    const r = calcolaPunteggi(s);
+    expect(r[0].nome).toBe('Bruno');
+  });
+  it('a parità di PV vince chi ha più omini', () => {
+    const s = structuredClone(scenario());
+    // Anna: pondravica (omino 1 + 3 PV) = 4; Bruno: kronoc (omino 1 + 1 PV) + 2 Segreti? no: armate
+    s.inGioco = [
+      { planetId: 'pondravica', fondatore: 0, armate: {} },
+      { planetId: 'kronoc', fondatore: 1, armate: {} },
+      { planetId: 'baitello', fondatore: 1, armate: {} },
+    ];
+    // Anna 1 + 3 = 4; Bruno 2 + 1 + 1 = 4 → Bruno ha più omini
+    const r = calcolaPunteggi(s);
+    expect(r[0].totale).toBe(r[1].totale);
+    expect(r[0].nome).toBe('Bruno');
+  });
+});

@@ -1,0 +1,324 @@
+[
+ {
+  "id": "rivoluzione",
+  "tipo": "subito",
+  "nome": "Rivoluzione",
+  "testo": "Muovi subito 1 indicatore di 1 livello (mossa extra: ignora il divieto d'inversione).",
+  "copie": 1
+ },
+ {
+  "id": "crisi",
+  "tipo": "subito",
+  "nome": "Crisi di governo",
+  "testo": "Scegli un tracciato: nessuno può muoverne l'indicatore fino all'inizio del tuo prossimo turno.",
+  "copie": 1
+ },
+ {
+  "id": "mobilitazione",
+  "tipo": "subito",
+  "nome": "Mobilitazione",
+  "testo": "Piazza 1 tua armata su un Pianeta in gioco, anche se le armate non sono ancora sbloccate e ignorando la Configurazione.",
+  "copie": 1
+ },
+ {
+  "id": "truppe",
+  "tipo": "subito",
+  "nome": "Trasferimento di truppe",
+  "testo": "Sposta 1 tua armata da un Pianeta in gioco a un altro.",
+  "copie": 1
+ },
+ {
+  "id": "spionaggio",
+  "tipo": "subito",
+  "nome": "Spionaggio",
+  "testo": "Guarda la mano di un avversario, poi pesca 1 carta.",
+  "copie": 1
+ },
+ {
+  "id": "rotte",
+  "tipo": "subito",
+  "nome": "Nuove rotte",
+  "testo": "Scarta le 4 tessere del Mercato e rivelane 4 nuove.",
+  "copie": 1
+ },
+ {
+  "id": "doppio",
+  "tipo": "subito",
+  "nome": "Doppio mandato",
+  "testo": "In questo turno puoi giocare fino a 2 Pianeti (se la Configurazione li rende giocabili).",
+  "copie": 1
+ },
+ {
+  "id": "elezioni",
+  "tipo": "subito",
+  "nome": "Elezioni anticipate",
+  "testo": "Riporta 1 indicatore qualsiasi al livello 3 (centro).",
+  "copie": 1
+ },
+ {
+  "id": "propaganda",
+  "tipo": "subito",
+  "nome": "Propaganda",
+  "testo": "Muovi subito 1 indicatore di 2 livelli nella stessa direzione (mossa extra).",
+  "copie": 1
+ },
+ {
+  "id": "embargo",
+  "tipo": "subito",
+  "nome": "Embargo",
+  "testo": "Un avversario a tua scelta non pesca carte nel suo prossimo turno.",
+  "copie": 1
+ },
+ {
+  "id": "alleanza",
+  "tipo": "subito",
+  "nome": "Alleanza fragile",
+  "testo": "Tu e un avversario a tua scelta pescate 1 carta ciascuno (prima tu).",
+  "copie": 1
+ },
+ {
+  "id": "sussidi",
+  "tipo": "subito",
+  "nome": "Sussidi",
+  "testo": "Se in questo turno non hai giocato Pianeti né armate, pesca 2 carte.",
+  "copie": 1
+ },
+ {
+  "id": "riforma",
+  "tipo": "subito",
+  "nome": "Riforma",
+  "testo": "Dopo la tua Fase B, muovi 1 indicatore di 1: se ora c'è match, puoi fare una seconda azione di plancia.",
+  "copie": 1
+ },
+ {
+  "id": "ritirata",
+  "tipo": "subito",
+  "nome": "Ritirata forzata",
+  "testo": "Rimuovi 1 armata avversaria da un Pianeta su cui sei presente: torna al suo proprietario.",
+  "copie": 1
+ },
+ {
+  "id": "vertice",
+  "tipo": "subito",
+  "nome": "Vertice galattico",
+  "testo": "Tutti gli indicatori a livello 1 o 5 si spostano di 1 verso il centro.",
+  "copie": 1
+ },
+ {
+  "id": "segreto",
+  "tipo": "subito",
+  "nome": "Segreto di stato",
+  "testo": "Gioca questa carta scoperta davanti a te: vale 2 PV a fine partita (non conta nel limite di mano).",
+  "copie": 1
+ },
+ {
+  "id": "colpo",
+  "tipo": "subito",
+  "nome": "Colpo di stato",
+  "testo": "Scambia fra loro le posizioni di 2 indicatori a tua scelta.",
+  "copie": 1
+ },
+ {
+  "id": "congiuntura",
+  "tipo": "subito",
+  "nome": "Congiuntura favorevole",
+  "testo": "Questo turno hai 3 movimenti politici in Fase A invece di 2.",
+  "copie": 1
+ },
+ {
+  "id": "ambasciata",
+  "tipo": "subito",
+  "nome": "Ambasciata galattica",
+  "testo": "Muovi 1 indicatore di 1 livello, poi pesca 1 carta.",
+  "copie": 1
+ },
+ {
+  "id": "esplorativa",
+  "tipo": "subito",
+  "nome": "Missione esplorativa",
+  "testo": "Guarda le prime 3 carte del mazzo Storia: tienine 1, scarta le altre.",
+  "copie": 1
+ },
+ {
+  "id": "navale",
+  "tipo": "subito",
+  "nome": "Blocco navale",
+  "testo": "Fino all'inizio del tuo prossimo turno nessuno può schierare armate in Fase B.",
+  "copie": 1
+ },
+ {
+  "id": "censimento",
+  "tipo": "subito",
+  "nome": "Censimento galattico",
+  "testo": "Scarta 1 tessera del Mercato a tua scelta e rivelane una nuova.",
+  "copie": 1
+ },
+ {
+  "id": "corsa",
+  "tipo": "subito",
+  "nome": "Corsa allo spazio",
+  "testo": "Se in questo turno colonizzi un Pianeta, piazzaci subito 1 tua armata (anche prima del round 3).",
+  "copie": 1
+ },
+ {
+  "id": "sabotaggio",
+  "tipo": "subito",
+  "nome": "Sabotaggio",
+  "testo": "Un avversario a tua scelta scarta 1 carta a caso dalla mano.",
+  "copie": 1
+ },
+ {
+  "id": "penale",
+  "tipo": "subito",
+  "nome": "Colonia penale",
+  "testo": "Piazza 1 tua armata su un Pianeta dove non sei ancora presente, ignorando la Configurazione.",
+  "copie": 1
+ },
+ {
+  "id": "esproprio",
+  "tipo": "subito",
+  "nome": "Espropriazione",
+  "testo": "Su un Pianeta dove sei presente: rimuovi 1 armata avversaria e piazzane 1 tua.",
+  "copie": 1
+ },
+ {
+  "id": "rivolta",
+  "tipo": "subito",
+  "nome": "Rivolta coloniale",
+  "testo": "Scegli un Pianeta: tutte le armate sopra tornano ai rispettivi proprietari. Gli omini restano.",
+  "copie": 1
+ },
+ {
+  "id": "trattato",
+  "tipo": "subito",
+  "nome": "Trattato segreto",
+  "testo": "Scegli un avversario: scambiate 1 carta a caso dalle vostre mani.",
+  "copie": 1
+ },
+ {
+  "id": "egemonia",
+  "tipo": "fine",
+  "nome": "Egemonia militare",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito MIL.",
+  "copie": 1
+ },
+ {
+  "id": "commercio",
+  "tipo": "fine",
+  "nome": "Impero commerciale",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito ECO.",
+  "copie": 1
+ },
+ {
+  "id": "rinascimento",
+  "tipo": "fine",
+  "nome": "Rinascimento",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito CUL.",
+  "copie": 1
+ },
+ {
+  "id": "flotta",
+  "tipo": "fine",
+  "nome": "Grande flotta",
+  "testo": "+1 PV ogni 2 tue armate presenti sui Pianeti.",
+  "copie": 1
+ },
+ {
+  "id": "espansione",
+  "tipo": "fine",
+  "nome": "Espansione",
+  "testo": "+2 PV se hai omini su almeno 4 Pianeti.",
+  "copie": 1
+ },
+ {
+  "id": "simbolica",
+  "tipo": "fine",
+  "nome": "Conquista simbolica",
+  "testo": "+3 PV se controlli il Pianeta con più armate totali sopra.",
+  "copie": 1
+ },
+ {
+  "id": "trionfo",
+  "tipo": "fine",
+  "nome": "Trionfo diplomatico",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito DIP.",
+  "copie": 1
+ },
+ {
+  "id": "custodi",
+  "tipo": "fine",
+  "nome": "Custodi della natura",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito NAT.",
+  "copie": 1
+ },
+ {
+  "id": "culla",
+  "tipo": "fine",
+  "nome": "Culla della civiltà",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito SCI.",
+  "copie": 1
+ },
+ {
+  "id": "fortezza",
+  "tipo": "fine",
+  "nome": "Fortezza orbitale",
+  "testo": "+1 PV per ogni Pianeta su cui hai 2 armate.",
+  "copie": 1
+ },
+ {
+  "id": "minore",
+  "tipo": "fine",
+  "nome": "Impero minore",
+  "testo": "+2 PV se controlli almeno 3 Pianeti minori (1-2 PV).",
+  "copie": 1
+ },
+ {
+  "id": "corona",
+  "tipo": "fine",
+  "nome": "Corona galattica",
+  "testo": "+3 PV se controlli almeno 1 Pianeta maggiore (4-5 PV).",
+  "copie": 1
+ },
+ {
+  "id": "equilibrio",
+  "tipo": "fine",
+  "nome": "Equilibrio politico",
+  "testo": "+3 PV se i Pianeti che controlli hanno requisiti di almeno 4 tracciati diversi.",
+  "copie": 1
+ },
+ {
+  "id": "rete",
+  "tipo": "fine",
+  "nome": "Rete commerciale",
+  "testo": "+1 PV ogni 2 Pianeti che controlli.",
+  "copie": 1
+ },
+ {
+  "id": "contatto",
+  "tipo": "fine",
+  "nome": "Primo contatto",
+  "testo": "+2 PV se sei presente (omino o armata) su almeno 5 Pianeti.",
+  "copie": 1
+ },
+ {
+  "id": "modello",
+  "tipo": "fine",
+  "nome": "Colonia modello",
+  "testo": "+3 PV se controlli il Pianeta di valore più alto fra quelli in gioco.",
+  "copie": 1
+ },
+ {
+  "id": "concordia",
+  "tipo": "fine",
+  "nome": "Concordia",
+  "testo": "+2 PV se controlli almeno 2 Pianeti su cui nessun avversario è presente.",
+  "copie": 1
+ },
+ {
+  "id": "totale",
+  "tipo": "fine",
+  "nome": "Egemonia totale",
+  "testo": "+4 PV se controlli almeno 4 Pianeti.",
+  "copie": 1
+ }
+]

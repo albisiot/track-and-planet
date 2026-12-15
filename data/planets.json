@@ -1,0 +1,800 @@
+[
+ {
+  "id": "amsterra",
+  "nome": "Amsterra",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "ECO",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "terrascia",
+  "nome": "Terrascia",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "CUL",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "kronoc",
+  "nome": "Kronoc",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "NAT",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "efuurd",
+  "nome": "Efuurd",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "grovania",
+  "nome": "Grovania",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "septurnia",
+  "nome": "Septurnia",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "DIP",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "partenonia",
+  "nome": "Partenonia",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "CUL",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "lordinia",
+  "nome": "Lordinia",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "kostazia",
+  "nome": "Kostazia",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "DIP",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "baitello",
+  "nome": "Baitello",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "comorro",
+  "nome": "Comorro",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "NAT",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "jaknasash",
+  "nome": "Jaknasash",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "MIL",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "kepiri",
+  "nome": "Kepiri",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "ECO",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "saubipodia",
+  "nome": "Saubipodia",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "SCI",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "pilsa-nord",
+  "nome": "Pilsa Nord",
+  "pv": 1,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "pilsa-sud",
+  "nome": "Pilsa Sud",
+  "pv": 2,
+  "classe": "minore",
+  "requisiti": [
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "pondravica",
+  "nome": "Pondravica",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "salazei",
+  "nome": "Salazei",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "DIP",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "cascaricelsi",
+  "nome": "Cascaricelsi",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "NAT",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "isole-verende",
+  "nome": "Isole Verende",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "DIP",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "laria-est",
+  "nome": "Laria Est",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "ECO",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "kharvane",
+  "nome": "Kharvane",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "CUL",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "talarc",
+  "nome": "Tàlarc",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "karthea",
+  "nome": "Karthéa",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "NAT",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "vesperia",
+  "nome": "Vesperia",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "MIL",
+    "op": ">=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "neromare",
+  "nome": "Neromare",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "DIP",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "CUL",
+    "op": "<=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "vetraria",
+  "nome": "Vetraria",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "amsudia",
+  "nome": "Amsudia",
+  "pv": 3,
+  "classe": "media",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "kharon",
+  "nome": "Kharon",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "ECO",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "elyssendrae",
+  "nome": "Elyssendrae",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "CUL",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "NAT",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "miyppu",
+  "nome": "Miyppu",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "SCI",
+    "op": "<=",
+    "valore": 2
+   },
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "piryo",
+  "nome": "Piryo",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "ECO",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "DIP",
+    "op": ">=",
+    "valore": 4
+   },
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 4
+   }
+  ]
+ },
+ {
+  "id": "selentia",
+  "nome": "Selentia",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 5
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ },
+ {
+  "id": "ovrida",
+  "nome": "Ovrida",
+  "pv": 4,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 1
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "grovak",
+  "nome": "Grovak",
+  "pv": 5,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "CUL",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 2
+   }
+  ]
+ },
+ {
+  "id": "verusk",
+  "nome": "Verusk",
+  "pv": 5,
+  "classe": "maggiore",
+  "requisiti": [
+   {
+    "tracciato": "DIP",
+    "op": "=",
+    "valore": 5
+   },
+   {
+    "tracciato": "NAT",
+    "op": "=",
+    "valore": 4
+   },
+   {
+    "tracciato": "ECO",
+    "op": "=",
+    "valore": 3
+   },
+   {
+    "tracciato": "MIL",
+    "op": "=",
+    "valore": 2
+   },
+   {
+    "tracciato": "SCI",
+    "op": "=",
+    "valore": 3
+   }
+  ]
+ }
+]
