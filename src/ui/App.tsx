@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createGame, randomSeed, type GameConfig, type GameState } from '../engine';
 import { Game } from './Game';
 import { Catalog, Rules } from './Rules';
+import { PRINT_AND_PLAY } from './printAndPlay';
 import { PREFERENZE_INIZIALI, Setup, type Preferenze, type Velocita } from './Setup';
 
 type Vista = 'home' | 'regole' | 'catalogo';
@@ -57,7 +58,15 @@ export function App() {
     <>
       {nav}
       <main className="main">
-        {vista === 'regole' && <Rules />}
+        {vista === 'regole' && (
+          <>
+            <Rules />
+            <p className="panel print-link">
+              Per giocare dal vivo: <a href={PRINT_AND_PLAY}>scarica il print &amp; play</a> (PDF A4, 13 pagine con questo
+              regolamento, plancia, tessere, carte e segnalini).
+            </p>
+          </>
+        )}
         {vista === 'catalogo' && <Catalog />}
         {/* la partita resta montata anche mentre si legge il regolamento */}
         <div hidden={vista !== 'home'}>

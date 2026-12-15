@@ -8,6 +8,8 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 
 - 2-4 giocatori, contro i bot o fra persone sullo stesso dispositivo (con la schermata «passa il dispositivo»)
 - regolamento completo e catalogo di pianeti e carte dentro il sito
+- [print & play](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf): PDF A4 di 13
+  pagine con regolamento, aiuti giocatore, plancia, 36 tessere, 46 carte e segnalini
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 
 ## Sviluppo
@@ -17,9 +19,13 @@ npm install
 npm run dev      # sviluppo, su http://localhost:5173/track-and-planet/
 npm test         # test del motore, senza browser
 npm run build    # sito statico in dist/
+npm run print    # PDF print & play in print/out/ (serve Chrome o Edge installato)
 ```
 
-Ogni push su `main` fa girare i test, costruisce il sito e lo pubblica su GitHub Pages
+`npm run print -- --anteprime` salva anche un PNG per ogni foglio in `print/out/anteprime/`. Il generatore si
+ferma con un errore se un testo esce dal suo riquadro o se il numero di pagine non torna.
+
+Ogni push su `main` fa girare i test, costruisce il sito, genera il PDF e pubblica tutto su GitHub Pages
 (`.github/workflows/deploy.yml`).
 
 ## Com'è fatto
@@ -31,6 +37,7 @@ data/            pianeti, carte, tracciati e simboli (unica definizione dei dati
 src/engine/      motore: funzioni pure su uno stato serializzabile, senza React né DOM
 src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
 src/ui/          interfaccia React
+print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 tests/           regole, 28 carte SUBITO, punteggio, 12 partite complete fra bot, determinismo
 ```
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COLORI_GIOCATORI, DIMENSIONE_MAZZO_RIDOTTO, expandDeck, randomSeed, roundPerGiocatori, type GameConfig } from '../engine';
 import { ColorDot } from './Pieces';
+import { PRINT_AND_PLAY } from './printAndPlay';
 
 export const VELOCITA_BOT = [
   { id: 'lenta', nome: 'Lenta', molt: 2 },
@@ -68,6 +69,10 @@ export function Setup({
         <p className="muted">
           2-4 giocatori · 45-60 minuti · vince chi ha più punti vittoria alla fine dell'ultimo round.{' '}
           <a href="#/regole">Leggi il regolamento</a> oppure <a href="#/catalogo">sfoglia pianeti e carte</a>.
+        </p>
+        <p className="muted">
+          Vuoi giocarlo dal vivo? <a href={PRINT_AND_PLAY}>Scarica il print &amp; play</a>: un PDF A4 di 13 pagine con
+          regolamento, plancia, tessere, carte e segnalini da ritagliare.
         </p>
       </section>
 

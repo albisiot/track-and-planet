@@ -1,0 +1,800 @@
+/* Print & play (SPEC §13): misure in millimetri, una pagina A4 per ogni .foglio. */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+:root {
+  --ink: #1d2230;
+  --muted: #6b7280;
+  --line: #d9d5ca;
+  --accent: #1f3a68;
+  --accent-soft: #e8edf6;
+  --carta: #fffdf8;
+  /* Arial e Liberation Sans hanno le stesse metriche: l'impaginato non cambia fra Windows e Linux. */
+  --sans: Arial, 'Liberation Sans', Helvetica, sans-serif;
+  --serif: Georgia, 'Liberation Serif', 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.marchio {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.marchio span {
+  color: #c8871b;
+}
+
+/* ---------- foglio ---------- */
+
+.foglio {
+  width: 210mm;
+  height: 297mm;
+  padding: 10mm;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+}
+
+.foglio:last-child {
+  break-after: auto;
+}
+
+.f-testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 0.3mm solid var(--line);
+  padding-bottom: 1.6mm;
+  margin-bottom: 3mm;
+  font-size: 8pt;
+}
+
+.f-testa .marchio {
+  font-size: 11pt;
+}
+
+.f-titolo {
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 7.5pt;
+}
+
+.f-nota {
+  font-size: 7.5pt;
+  color: var(--muted);
+  font-style: italic;
+  margin-bottom: 3mm;
+}
+
+/* ---------- pagina 1: regolamento ---------- */
+
+.regole-colonne {
+  flex: 1;
+  min-height: 0;
+  column-count: 3;
+  column-gap: 6mm;
+  column-fill: auto;
+  font-size: 8.3pt;
+  line-height: 1.33;
+}
+
+.regole .prose {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+
+.regole .prose h1 {
+  font-family: var(--serif);
+  font-size: 16pt;
+  color: var(--accent);
+  margin-bottom: 1.5mm;
+}
+
+.regole h2 {
+  font-family: var(--serif);
+  font-size: 10.5pt;
+  color: var(--accent);
+  margin: 3mm 0 1mm;
+  break-after: avoid;
+}
+
+.regole h3 {
+  font-size: 8.6pt;
+  margin: 2mm 0 0.6mm;
+  break-after: avoid;
+}
+
+.regole p {
+  margin-bottom: 1.4mm;
+}
+
+.regole .lead {
+  font-size: 8.6pt;
+}
+
+.regole ul,
+.regole ol {
+  padding-left: 4.2mm;
+  margin-bottom: 1.4mm;
+}
+
+.regole li {
+  margin: 0.5mm 0;
+}
+
+.regole .nota {
+  background: var(--accent-soft);
+  border-left: 1mm solid var(--accent);
+  padding: 1.6mm 2.4mm;
+  break-inside: avoid;
+}
+
+.regole .legend {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2mm 2mm;
+}
+
+.regole .legend li {
+  display: flex;
+  align-items: center;
+  gap: 1.4mm;
+  margin: 0;
+}
+
+.regole .legend-swatch {
+  width: 5mm;
+  height: 5mm;
+  border-radius: 0.8mm;
+  display: grid;
+  place-items: center;
+}
+
+.regole .legend-swatch svg {
+  width: 3.6mm;
+  height: 3.6mm;
+}
+
+.pezzo {
+  width: 3mm;
+  height: 3mm;
+  vertical-align: -0.4mm;
+}
+
+.box {
+  border: 0.3mm solid var(--line);
+  border-radius: 1.5mm;
+  background: #fbf9f4;
+  padding: 2.4mm 2.6mm;
+  margin-top: 3mm;
+  break-inside: avoid;
+}
+
+.box h2 {
+  margin-top: 0;
+}
+
+.esempio {
+  display: flex;
+  justify-content: center;
+  margin: 1mm 0 2mm;
+}
+
+.esempio .tessera {
+  zoom: 0.86;
+}
+
+/* ---------- pagina 2: aiuti giocatore ---------- */
+
+.aiuti {
+  justify-content: space-between;
+}
+
+.aiuto {
+  height: 133mm;
+  border: 0.4mm solid var(--ink);
+  border-radius: 3mm;
+  padding: 5mm 6mm;
+  background: var(--carta);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 9.4pt;
+  line-height: 1.33;
+}
+
+.a-testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4mm;
+  border-bottom: 0.3mm solid var(--line);
+  padding-bottom: 2.4mm;
+  margin-bottom: 3mm;
+}
+
+.a-testa .marchio {
+  font-size: 13pt;
+  display: block;
+}
+
+.a-sotto {
+  font-size: 7.5pt;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.legenda {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 1mm 3.5mm;
+  font-size: 7pt;
+}
+
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 1.2mm;
+}
+
+.legenda .sw {
+  width: 4.4mm;
+  height: 4.4mm;
+  border-radius: 0.8mm;
+  display: grid;
+  place-items: center;
+}
+
+.legenda svg {
+  width: 3.2mm;
+  height: 3.2mm;
+}
+
+.a-colonne {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5mm;
+}
+
+.a-colonne h3 {
+  font-family: var(--serif);
+  color: var(--accent);
+  font-size: 11.5pt;
+  margin-bottom: 1.4mm;
+}
+
+.a-colonne p {
+  margin-bottom: 1.6mm;
+}
+
+.a-colonne ul,
+.a-colonne ol {
+  padding-left: 4mm;
+  margin-bottom: 1.6mm;
+}
+
+.a-colonne li {
+  margin: 0.4mm 0;
+}
+
+.a-round {
+  border-collapse: collapse;
+  margin-bottom: 2mm;
+  width: 100%;
+}
+
+.a-round td {
+  border-bottom: 0.2mm solid var(--line);
+  padding: 0.6mm 0;
+}
+
+.taglio {
+  border-top: 0.3mm dashed #8b8578;
+  text-align: center;
+  font-size: 6.5pt;
+  color: var(--muted);
+  line-height: 1;
+  padding-top: 1mm;
+}
+
+/* ---------- pagina 3: plancia (orizzontale) ---------- */
+
+.foglio.plancia {
+  width: 297mm;
+  height: 210mm;
+  padding: 7mm;
+  display: grid;
+  grid-template-columns: 180mm 1fr;
+  grid-template-rows: 114mm 1fr;
+  gap: 6mm 8mm;
+}
+
+.p-tracciati {
+  display: grid;
+  grid-template-columns: repeat(6, 30mm);
+}
+
+.p-col {
+  display: grid;
+  grid-template-rows: repeat(6, 19mm);
+  padding: 0 1mm;
+}
+
+.p-testa {
+  background: var(--c);
+  color: #fff;
+  border-radius: 2mm 2mm 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4mm;
+}
+
+.p-testa svg {
+  width: 7mm;
+  height: 7mm;
+}
+
+.p-testa b {
+  font-size: 9pt;
+  letter-spacing: 0.08em;
+}
+
+.p-testa span {
+  font-size: 6pt;
+}
+
+.p-cella {
+  border: 0.5mm solid var(--c);
+  border-top-width: 0;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-size: 22pt;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--c) 30%, white);
+}
+
+.p-cella:last-child {
+  border-radius: 0 0 2mm 2mm;
+}
+
+.p-lato {
+  font-size: 8pt;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-lato .marchio.grande {
+  font-size: 20pt;
+  margin-bottom: 5mm;
+}
+
+.p-lato h3 {
+  font-family: var(--serif);
+  color: var(--accent);
+  font-size: 10.5pt;
+  margin: 2mm 0 1.6mm;
+}
+
+.p-round {
+  display: flex;
+  gap: 1.4mm;
+  margin-bottom: 1.6mm;
+}
+
+.p-round span {
+  width: 10mm;
+  height: 10mm;
+  border: 0.4mm solid var(--ink);
+  border-radius: 1.2mm;
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 12pt;
+}
+
+.p-turno {
+  padding-left: 0;
+  list-style: none;
+  margin-bottom: 2mm;
+}
+
+.p-turno li {
+  display: flex;
+  gap: 2mm;
+  margin-bottom: 1.4mm;
+}
+
+.p-turno b {
+  flex: none;
+  width: 5mm;
+  height: 5mm;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 7.5pt;
+}
+
+.p-mercato {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4mm;
+  align-items: stretch;
+}
+
+.p-etichetta {
+  width: 22mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2mm;
+  font-size: 7pt;
+  color: var(--muted);
+}
+
+.p-etichetta b {
+  font-family: var(--serif);
+  font-size: 12pt;
+  color: var(--accent);
+}
+
+.p-slot {
+  width: 58mm;
+  height: 68mm;
+  border: 0.5mm dashed #8b8578;
+  border-radius: 2.5mm;
+}
+
+/* ---------- tessera Pianeta, 58 × 68 mm (§13.2) ---------- */
+
+.foglio.tessere {
+  padding: 8mm 0;
+  justify-content: center;
+}
+
+.griglia-tessere {
+  display: grid;
+  grid-template-columns: repeat(3, 58mm);
+  grid-auto-rows: 68mm;
+  gap: 3mm;
+  justify-content: center;
+}
+
+.tessera {
+  width: 58mm;
+  height: 68mm;
+  border: 0.5mm solid var(--ink);
+  border-radius: 2.5mm;
+  padding: 2.4mm 2.6mm;
+  background: var(--carta);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.t-media {
+  border-width: 0.8mm;
+}
+
+.t-maggiore {
+  border-width: 1.2mm;
+}
+
+.t-testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5mm;
+  height: 9.5mm;
+}
+
+.t-classe {
+  font-size: 5.5pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.t-nome {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 11pt;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.t-pv {
+  flex: none;
+  width: 8.6mm;
+  height: 8.6mm;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 11pt;
+  line-height: 1;
+}
+
+.t-pv small {
+  font-size: 4.5pt;
+  letter-spacing: 0.08em;
+  margin-top: 0.3mm;
+}
+
+.mini {
+  display: flex;
+  gap: 0.9mm;
+  justify-content: center;
+  margin-top: 2mm;
+}
+
+.mini-col,
+.mini-assi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6mm;
+}
+
+.mini-col {
+  width: 6.6mm;
+}
+
+.mini-assi {
+  width: 2.6mm;
+}
+
+.mini-testa {
+  height: 6.2mm;
+  border-radius: 1mm;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+}
+
+.mini-assi .mini-testa {
+  background: none;
+}
+
+.mini-testa svg {
+  width: 4.4mm;
+  height: 4.4mm;
+}
+
+.mini-col > span:not(.mini-testa) {
+  height: 4.3mm;
+  border: 0.3mm solid var(--c);
+  border-radius: 0.6mm;
+  background: #fff;
+}
+
+.mini-col > span.accesa {
+  background: var(--c);
+}
+
+.mini-col.spenta .mini-testa {
+  background: #d4d0c6;
+}
+
+.mini-col.spenta > span:not(.mini-testa) {
+  background: #ebe8e1;
+  border-color: #ebe8e1;
+}
+
+.mini-assi > span:not(.mini-testa) {
+  height: 4.3mm;
+  display: grid;
+  place-items: center;
+  font-size: 5pt;
+  color: var(--muted);
+}
+
+.t-presenze {
+  flex: 1;
+  margin-top: 2.4mm;
+  border: 0.35mm dashed #8b8578;
+  border-radius: 1.5mm;
+}
+
+/* ---------- carta Storia, 63 × 88 mm ---------- */
+
+.foglio.carte {
+  padding: 6.5mm 8.5mm;
+}
+
+.griglia-carte {
+  display: grid;
+  grid-template-columns: repeat(3, 63mm);
+  grid-auto-rows: 88mm;
+  gap: 2mm;
+  justify-content: center;
+  align-content: start;
+}
+
+.carta {
+  width: 63mm;
+  height: 88mm;
+  border: 0.3mm solid var(--ink);
+  border-radius: 3mm;
+  padding: 4.2mm 4.6mm;
+  background: var(--carta);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.c-fine {
+  background: #fbf7ee;
+}
+
+.c-tipo {
+  font-size: 7pt;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  padding-bottom: 1.6mm;
+  border-bottom: 0.4mm solid currentColor;
+}
+
+.c-fine .c-tipo {
+  color: #a15c07;
+}
+
+.c-nome {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 14pt;
+  line-height: 1.15;
+  margin: 3.4mm 0 2.6mm;
+}
+
+.c-testo {
+  flex: 1;
+  font-size: 10.6pt;
+  line-height: 1.38;
+}
+
+.c-piede {
+  font-size: 6.4pt;
+  line-height: 1.3;
+  color: var(--muted);
+  font-style: italic;
+  border-top: 0.2mm solid var(--line);
+  padding-top: 1.6mm;
+}
+
+/* ---------- pagina 13: segnalini (§13.4) ---------- */
+
+.segnalini > p {
+  font-size: 8pt;
+  margin-bottom: 4mm;
+}
+
+.segnalini h3 {
+  font-family: var(--serif);
+  color: var(--accent);
+  font-size: 10pt;
+  margin: 3mm 0 1.6mm;
+}
+
+.segnalini h3 .muted {
+  font-family: var(--sans);
+  font-size: 7.5pt;
+  font-weight: 400;
+}
+
+.s-colore {
+  margin-bottom: 2mm;
+}
+
+.s-riga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm;
+  margin-bottom: 1mm;
+}
+
+.gettone {
+  width: 13mm;
+  height: 13mm;
+  border: 0.6mm solid var(--c);
+  border-radius: 1.4mm;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.gettone svg {
+  width: 8mm;
+  height: 8mm;
+}
+
+.indicatori {
+  gap: 3mm;
+}
+
+.indicatore {
+  width: 17mm;
+  height: 17mm;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3mm;
+}
+
+.indicatore svg {
+  width: 6.5mm;
+  height: 6.5mm;
+}
+
+.indicatore b {
+  font-size: 7.5pt;
+  letter-spacing: 0.06em;
+}
+
+.indicatore.round {
+  background: #fff;
+  color: var(--ink);
+  border: 0.6mm solid var(--ink);
+}

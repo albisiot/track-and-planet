@@ -27,6 +27,11 @@ jobs:
       - name: Test del motore (regole, carte, partite complete fra bot)
         run: npm test
       - run: npm run build
+      - name: Print & play in PDF (13 pagine, dai JSON in data/)
+        run: npm run print
+        env:
+          PW_CHANNEL: chrome
+      - run: cp print/out/track-and-planet-print-and-play.pdf dist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
