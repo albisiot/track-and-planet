@@ -116,8 +116,8 @@ export function Rules() {
         turno.
       </p>
       <p>
-        <b>Varianti facoltative.</b> Chi comincia è avvantaggiato. Per compensarlo si può usare una di queste (nelle
-        partite simulate funziona meglio la prima in 3 giocatori, la seconda in 2):
+        <b>Varianti facoltative.</b> Chi comincia è avvantaggiato. Per compensarlo si usa una di queste (nelle partite
+        simulate funziona meglio la prima in 3 giocatori, la seconda in 2, la terza in 4):
       </p>
       <ul>
         <li>
@@ -127,6 +127,9 @@ export function Rules() {
         <li>
           <b>Chi comincia ruota:</b> a ogni round comincia il giocatore successivo a chi ha cominciato il round prima (a
           2 giocatori chi chiude un round apre anche il successivo). Allo spareggio conta l'ordine dell'ultimo round.
+        </li>
+        <li>
+          <b>Carte di partenza:</b> il 2º giocatore parte con 1 carta Storia, il 3º con 2, il 4º con 3.
         </li>
       </ul>
     </article>

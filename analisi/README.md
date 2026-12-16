@@ -15,7 +15,8 @@ dicono dove guardare, non danno verdetti. La prima analisi, fatta col bot preced
 
 1. **Chi comincia è avvantaggiato, e lo è di più quanto meglio si gioca.** Col bot più forte, a 2 giocatori il
    primo vince il 57% delle partite. È il problema principale. A 2 giocatori lo risolve far ruotare chi comincia,
-   a 3 la compensazione di 1 PV per posto; a 4 nessuna delle due basta del tutto.
+   a 3 la compensazione di 1 PV per posto, a 4 dare carte Storia di partenza a chi gioca dopo. Nel sito sono tutte
+   e tre varianti facoltative.
 2. **Il cuore del gioco funziona:** non lasciare pianeti agli avversari conta moltissimo. Se però tutti
    bloccano sempre, la partita si inceppa; difendere solo quando si colonizza la tiene viva.
 3. **Le armate contano poco:** un pianeta difeso da 1 armata del fondatore non si può più conquistare.
@@ -85,7 +86,8 @@ Con la rotazione il «posto» è quello del primo round.
   - **insieme alla compensazione** esagera a favore degli ultimi: meglio usarne una sola.
 
   A 4 giocatori la correzione più equilibrata fra quelle provate resta dare k carte Storia al posto k (21 / 23 / 27 /
-  29, scarto 8 punti), che però nel sito non c'è.
+  29, scarto 8 punti). Ora è anche questa una variante del sito (SPEC §5.6, «carte di partenza»), e la schermata
+  iniziale la consiglia a 4 giocatori.
 
 ## 2. Non fare regali: il cuore del gioco funziona
 
@@ -225,9 +227,10 @@ vittorie di chi le tiene.
 
 ## Proposte, in ordine
 
-1. **Ordine di turno:** provare dal vivo, a 2 giocatori, **chi comincia ruota**, e a 3 giocatori la **compensazione
-   di 1 PV per posto**. Entrambe sono già varianti nel sito (opzioni avanzate) e nel regolamento. A 4 giocatori
-   nessuna delle due basta: si può partire da una delle due, oppure provare le carte di partenza.
+1. **Ordine di turno:** provare dal vivo **chi comincia ruota** a 2 giocatori, la **compensazione di 1 PV per
+   posto** a 3 e le **carte di partenza** a 4. Sono tutte e tre varianti nel sito (opzioni avanzate) e nel
+   regolamento. A 4 giocatori le carte di partenza favoriscono un poco gli ultimi (29% al 4º): se dal vivo
+   esagerano, si può provare a darne una in meno al 4º.
 2. **Carte:** ritoccare Colpo di stato ed Equilibrio politico; abbassare le soglie delle carte FINE PARTITA più
    difficili.
 3. **Armate:** decidere se la conquista deve contare di più; se sì, provare una delle tre correzioni del punto 3.

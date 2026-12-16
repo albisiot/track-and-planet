@@ -14,7 +14,7 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 - si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
 - anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
-- due varianti facoltative contro il vantaggio di chi comincia, nel sito e nel regolamento stampabile
+- tre varianti facoltative contro il vantaggio di chi comincia, nel sito e nel regolamento stampabile
 - [analisi di bilanciamento](analisi/): 45.000 partite simulate fra bot, con conclusioni e proposte
 
 ## Novità
@@ -41,18 +41,20 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - **Variante: chi comincia ruota.** Sempre nelle opzioni avanzate: a ogni round comincia il giocatore successivo
   (a 2 giocatori chi chiude un round apre anche il successivo). Allo spareggio conta l'ordine dell'ultimo round.
   Il diario dice chi comincia ogni round e il pannello giocatori li elenca nell'ordine del round in corso.
-- **Quale variante scegliere.** Le simulazioni (9.000 partite in più) le hanno messe a confronto:
+- **Variante: carte di partenza.** Sempre nelle opzioni avanzate: il 2º giocatore parte con 1 carta Storia, il 3º
+  con 2, il 4º con 3. Si possono rivelare già nel primo turno.
+- **Quale variante scegliere.** Le simulazioni le hanno messe a confronto:
 
-  | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto |
-  |---|---|---|---|
-  | 2 | 57 / 43 | **51 / 49** | 52 / 48 |
-  | 3 | 42 / 31 / 27 | 38 / 34 / 28 | **33 / 32 / 35** |
-  | 4 | 34 / 25 / 21 / 20 | 28 / 28 / 26 / 18 | 22 / 22 / 24 / 32 |
+  | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto | Carte di partenza |
+  |---|---|---|---|---|
+  | 2 | 57 / 43 | **51 / 49** | 52 / 48 | 55 / 45 |
+  | 3 | 42 / 31 / 27 | 38 / 34 / 28 | **33 / 32 / 35** | 35 / 32 / 34 |
+  | 4 | 34 / 25 / 21 / 20 | 28 / 28 / 26 / 18 | 22 / 22 / 24 / 32 | **21 / 23 / 27 / 29** |
 
   (vittorie per posto, in percentuale). A 2 giocatori conviene la rotazione, che funziona allo stesso modo con
-  giocatori bravi o meno e rende anche le partite più ricche; a 3 la compensazione; a 4 nessuna delle due basta del
-  tutto. La schermata iniziale dà il consiglio giusto per il numero di giocatori scelto. Dettagli in
-  [analisi/](analisi/README.md).
+  giocatori bravi o meno e rende anche le partite più ricche; a 3 la compensazione (o quasi altrettanto le carte);
+  a 4 le carte di partenza. La schermata iniziale dà il consiglio giusto per il numero di giocatori scelto e
+  avvisa se ne scegli più di una. Dettagli in [analisi/](analisi/README.md).
 
 **15 dicembre 2026, sera**
 

@@ -7,7 +7,7 @@
 //
 // Le partite usano seed fissi: con lo stesso numero di partite il risultato è identico.
 // Le varianti di regola si applicano qui, ritoccando lo stato fra un comando e l'altro, tranne quelle che il
-// motore offre già (chi comincia ruota, §5.5): quelle si passano a createGame.
+// motore offre già (chi comincia ruota §5.5, carte di partenza §5.6): quelle si passano a createGame.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -66,22 +66,14 @@ interface Config {
   rinnovo?: boolean;
   /** variante del motore (§5.5): a ogni round comincia il giocatore successivo */
   rotazione?: boolean;
+  /** variante del motore (§5.6): il giocatore al posto k (contando da 0) parte con k carte Storia */
+  carteDiPartenza?: boolean;
 }
 
 const tutti = (n: number, p: Politica) => () => Array.from({ length: n }, (): Politica => p);
 /** la politica `io` al posto i % n (così ruota a ogni partita), `altri` negli altri posti */
 const unoContro = (n: number, io: Politica, altri: Politica) => (i: number) =>
   Array.from({ length: n }, (_, k): Politica => (k === i % n ? io : altri));
-
-/** variante: il giocatore al posto k (contando da 0) parte con k carte Storia */
-function carteDiPartenza(s: GameState): void {
-  s.giocatori.forEach((p, k) => {
-    for (let j = 0; j < k; j++) {
-      const c = s.mazzoCarte.shift();
-      if (c) p.mano.push(c);
-    }
-  });
-}
 
 /** variante: il primo giocatore, nel suo primo turno, muove un solo indicatore */
 function primoTurnoCorto(s: GameState): void {
@@ -96,7 +88,7 @@ for (const n of [2, 3, 4]) {
     { id: `abil${n}`, nome: `${g}: 1 bot contro ${n - 1} ${n === 2 ? 'casuale' : 'casuali'}`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'bot', 'casuale'), protagonista: 'bot' },
     { id: `dif${n}`, nome: `${g}: 1 bot contro ${n - 1} senza difesa`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'bot', 'senzaDifesa'), protagonista: 'bot' },
     { id: `tsd${n}`, nome: `${g}, tutti senza difesa`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'senzaDifesa') },
-    { id: `carte${n}`, nome: `${g}, il posto k parte con k carte`, n, partite: N, mazzo: 'ridotto', prepara: carteDiPartenza },
+    { id: `carte${n}`, nome: `${g}, il posto k parte con k carte`, n, partite: N, mazzo: 'ridotto', carteDiPartenza: true },
     { id: `mossa${n}`, nome: `${g}, primo turno con 1 mossa`, n, partite: N, mazzo: 'ridotto', prepara: primoTurnoCorto },
     { id: `rinn${n}`, nome: `${g}, Mercato che si rinnova`, n, partite: MEZZO, mazzo: 'ridotto', rinnovo: true },
     { id: `comp${n}`, nome: `${g}, mazzo completo`, n, partite: MEZZO, mazzo: 'completo' },
@@ -193,6 +185,7 @@ function giocaPartita(cfg: Config, seed: number, politiche: Politica[]): Esito {
     mazzo: cfg.mazzo,
     seed,
     rotazione: cfg.rotazione,
+    carteDiPartenza: cfg.carteDiPartenza,
   });
   if (cfg.round) s.roundTotali = cfg.round;
   cfg.prepara?.(s);

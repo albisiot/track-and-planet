@@ -160,6 +160,8 @@ export interface GameState {
   compensazione: number;
   /** variante §5.5: chi comincia ruota a ogni round */
   rotazione: boolean;
+  /** variante §5.6: il giocatore al posto k (contando da 0) parte con k carte Storia */
+  carteDiPartenza: boolean;
   sceltaInSospeso: Choice | null;
   coda: Task[];
   /** contatore dei comandi applicati: serve al bot per derivare la propria casualità */
@@ -187,4 +189,6 @@ export interface GameConfig {
   compensazione?: number;
   /** variante facoltativa (§5.5): a ogni round comincia il giocatore successivo */
   rotazione?: boolean;
+  /** variante facoltativa (§5.6): il giocatore al posto k (contando da 0) parte con k carte Storia */
+  carteDiPartenza?: boolean;
 }

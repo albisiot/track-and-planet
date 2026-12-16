@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { botCommand } from '../src/ai/bot';
-import { applyCommand, calcolaPunteggi, giocatoreDopo, primoDelRound, setMoveAuditor, type GameState } from '../src/engine';
+import {
+  applyCommand,
+  calcolaPunteggi,
+  cardDef,
+  carteRivelabili,
+  giocatoreDopo,
+  primoDelRound,
+  setMoveAuditor,
+  type GameState,
+} from '../src/engine';
 import { giocaFinoAllaFine, nuovaPartita, violazioni } from './helpers';
 
 afterEach(() => setMoveAuditor(null));
@@ -138,5 +147,70 @@ describe('variante: chi comincia ruota (§5.5)', () => {
       expect(stato.fase).toBe('fine');
       expect(illegali).toEqual([]);
       expect(calcolaPunteggi(stato)[0].totale).toBeGreaterThanOrEqual(8);
+    });
+});
+
+describe('variante: carte di partenza (§5.6)', () => {
+  const inMano = (s: GameState) => s.giocatori.map((p) => p.mano.length);
+
+  it('il posto k parte con k carte, prese dalla cima del mazzo', () => {
+    const base = nuovaPartita(4, 70);
+    const s = nuovaPartita(4, 70, { carteDiPartenza: true });
+    expect(inMano(base)).toEqual([0, 0, 0, 0]);
+    expect(inMano(s)).toEqual([0, 1, 2, 3]);
+    expect(s.mazzoCarte.length).toBe(base.mazzoCarte.length - 6);
+    expect(s.giocatori.flatMap((p) => p.mano)).toEqual(base.mazzoCarte.slice(0, 6));
+    expect(s.mazzoCarte).toEqual(base.mazzoCarte.slice(6));
+    expect(inMano(nuovaPartita(2, 70, { carteDiPartenza: true }))).toEqual([0, 1]);
+    expect(inMano(nuovaPartita(3, 70, { carteDiPartenza: true }))).toEqual([0, 1, 2]);
+  });
+
+  it('dà lo stesso stato della variante simulata nell’analisi', () => {
+    for (const seed of [71, 72, 73]) {
+      const a = nuovaPartita(4, seed, { carteDiPartenza: true });
+      // come analisi/bilanciamento.ts prima della variante nel motore: carte distribuite dopo la creazione
+      const b = nuovaPartita(4, seed);
+      b.giocatori.forEach((p, k) => {
+        for (let j = 0; j < k; j++) p.mano.push(b.mazzoCarte.shift()!);
+      });
+      const senza = ({ log: _l, carteDiPartenza: _c, ...resto }: GameState) => resto;
+      expect(senza(a)).toEqual(senza(b));
+    }
+  });
+
+  it('le carte di partenza SUBITO si possono rivelare già nel primo turno', () => {
+    let s = nuovaPartita(4, 74, { carteDiPartenza: true });
+    const iniziali = [...s.giocatori[3].mano];
+    while (s.turnoDi !== 3) s = applyCommand(s, botCommand(s));
+    const subito = iniziali.filter((c) => cardDef(c).tipo === 'subito' && s.giocatori[3].mano.includes(c));
+    expect(subito.length).toBeGreaterThan(0);
+    expect(carteRivelabili(s).filter((c) => iniziali.includes(c)).sort()).toEqual(subito.sort());
+  });
+
+  for (const n of [2, 3, 4])
+    it(`${n} giocatori: partita completa senza violazioni, limite di mano rispettato`, () => {
+      const illegali: string[] = [];
+      setMoveAuditor((s, m, kind, stretta, eccezione) => {
+        if (kind === 'rivoluzione' || kind === 'propaganda-2') return;
+        if (!stretta && !eccezione) illegali.push(`${kind} ${m.tracciato} ${m.da}→${m.a} (round ${s.round})`);
+      });
+      const s0 = nuovaPartita(n, 700 + n, { carteDiPartenza: true });
+      const mazzo = s0.mazzoCarte.length + s0.giocatori.reduce((t, p) => t + p.mano.length, 0);
+      const fondatori = new Map<string, number>();
+      let scarti = 0;
+      const { stato } = giocaFinoAllaFine(s0, (s) => {
+        const v = violazioni(s, mazzo, fondatori);
+        if (v.length) throw new Error(`Invariante violato: ${v.join('; ')}`);
+        const scelta = s.sceltaInSospeso;
+        if (scelta?.tipo === 'scarto') scarti++;
+        s.giocatori.forEach((p, g) => {
+          const scarta = scelta?.tipo === 'scarto' && scelta.giocatore === g;
+          if (p.mano.length > (scarta ? 4 : 3)) throw new Error(`${p.nome} ha ${p.mano.length} carte`);
+        });
+      });
+      expect(stato.fase).toBe('fine');
+      expect(illegali).toEqual([]);
+      expect(calcolaPunteggi(stato)[0].totale).toBeGreaterThanOrEqual(8);
+      if (n === 4) expect(scarti).toBeGreaterThan(0);
     });
 });

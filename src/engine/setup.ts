@@ -12,6 +12,12 @@ export const NOMI_COLORI = ['Arancio', 'Magenta', 'Giallo', 'Nero'] as const;
 export const DIMENSIONE_MAZZO_RIDOTTO = 26;
 export const OMINI_INIZIALI = 9;
 export const ARMATE_INIZIALI = 12;
+/** Testo della variante §5.6 per n giocatori, per il diario e la schermata iniziale. */
+export function descriviCarteDiPartenza(n: number): string {
+  const altri = ['il 3º con 2', 'il 4º con 3'].slice(0, n - 2);
+  return `Il 2º giocatore parte con 1 carta Storia${altri.length ? ', ' + altri.join(', ') : ''}.`;
+}
+
 /** Compensazione massima per l'ordine di turno, in PV per posto (§10.1). */
 export const MAX_COMPENSAZIONE = 3;
 
@@ -66,6 +72,7 @@ export function createGame(cfg: GameConfig): GameState {
     finestraRivelazione: true,
     compensazione,
     rotazione: cfg.rotazione ?? false,
+    carteDiPartenza: cfg.carteDiPartenza ?? false,
     sceltaInSospeso: null,
     coda: [],
     comandi: 0,
@@ -89,6 +96,16 @@ export function createGame(cfg: GameConfig): GameState {
       `Variante: a fine partita ogni giocatore prende ${compensazione} PV per ogni posto dopo il primo (compensazione per l'ordine di turno).`,
       'info',
     );
+  if (s.carteDiPartenza) {
+    // §5.6: si distribuiscono dal mazzo già mescolato (e già ridotto), prima del primo turno
+    s.giocatori.forEach((p, k) => {
+      for (let j = 0; j < k; j++) {
+        const c = s.mazzoCarte.shift();
+        if (c) p.mano.push(c);
+      }
+    });
+    log(s, `Variante: carte di partenza. ${descriviCarteDiPartenza(n)}`, 'info');
+  }
   startTurn(s);
   return s;
 }

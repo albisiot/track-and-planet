@@ -25,7 +25,7 @@ export {
   trovaMossa,
   LIMITE_MANO,
 } from './rules';
-export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO, MAX_COMPENSAZIONE } from './setup';
+export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO, MAX_COMPENSAZIONE, descriviCarteDiPartenza } from './setup';
 export {
   applyCommand,
   validateCommand,

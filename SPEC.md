@@ -191,6 +191,7 @@ export interface GameState {
   seed: number;
   compensazione: number;              // variante §10.1: PV per posto dopo il primo, 0 = regole base
   rotazione: boolean;                 // variante §5.5: chi comincia ruota a ogni round
+  carteDiPartenza: boolean;           // variante §5.6: il posto k parte con k carte Storia
 }
 ```
 
@@ -292,7 +293,8 @@ all'effetto originale, così la risoluzione resta una sola funzione per effetto.
 3. Si mescola il mazzo Storia. **Dimensione del mazzo:** l'utente sceglie fra *completo* (46 carte) e
    *ridotto* (26 carte estratte a caso dal mazzo mescolato). **Il ridotto è il default**, perché in
    una partita si pescano solo 16-20 carte e un mazzo troppo grande diluisce le carte forti.
-4. Ogni giocatore riceve 9 omini e 12 armate del proprio colore. Nessuna carta in mano iniziale.
+4. Ogni giocatore riceve 9 omini e 12 armate del proprio colore. Nessuna carta in mano iniziale (con la
+   variante §5.6, invece, chi gioca dopo parte con qualche carta).
 5. Numero di round: **8** in 2 giocatori, **6** in 3, **5** in 4.
 
 ### 5.2 Struttura del turno
@@ -347,10 +349,25 @@ giocatori chi chiude un round apre anche il successivo, quindi gioca due turni d
   divieto d'inversione restano legati al giocatore, non al round: se il proprietario gioca due turni di
   fila, il blocco finisce subito.
 - **Spareggio** (§10): vince chi gioca più tardi **nell'ultimo round**.
-- La variante è indipendente dalla compensazione in PV (§10.1); di solito se ne usa una sola.
+- La variante è indipendente dalla compensazione in PV (§10.1) e dalle carte di partenza (§5.6); di
+  solito se ne usa una sola, perché sommate favoriscono troppo chi gioca dopo.
 - Nelle simulazioni (bot difficile): a 2 giocatori 51/49 (senza variante 57/43), a 3 38/34/28, a 4
-  28/28/26/18. A 2 giocatori è la correzione migliore, a 3 e 4 la compensazione funziona altrettanto o meglio.
-  La schermata iniziale consiglia la variante adatta al numero di giocatori (§12.2).
+  28/28/26/18. A 2 giocatori è la correzione migliore; a 3 funziona meglio la compensazione, a 4 le carte
+  di partenza. La schermata iniziale consiglia la variante adatta al numero di giocatori (§12.2).
+
+### 5.6 Variante facoltativa: carte di partenza
+
+Con la variante attiva, dopo aver mescolato (e, se serve, ridotto) il mazzo Storia, il giocatore al
+posto `k` (contando da 0) prende `k` carte dalla cima del mazzo: a 4 giocatori il 1º nessuna, il 2º 1, il
+3º 2, il 4º 3. Le carte si distribuiscono nell'ordine dei posti.
+
+- Non sono «pescate in questo turno»: le SUBITO si possono rivelare già nel primo turno.
+- Il 4º giocatore parte al limite di mano (3): quando pesca nel suo primo turno ne scarta una, come di
+  regola (§5.2, Fase C), salvo che ne abbia rivelata una.
+- A fine partita le SUBITO rimaste coperte valgono 1 PV come le altre (§10).
+- Nelle simulazioni (bot difficile): a 4 giocatori 21/23/27/29 (senza variante 34/25/21/20), la correzione
+  più equilibrata fra quelle provate; a 3 giocatori 35/32/34, quasi quanto la compensazione; a 2 non
+  basta (55/45).
 
 ---
 
@@ -765,8 +782,10 @@ quella del print & play dell'autore: sobria, tipografica, niente gradienti né o
 (2/3/4 con il conteggio dei round accanto), per ogni posto nome e tipo (umano / bot), livello dei bot
 (facile / normale di default / difficile, §11.6) e loro velocità. Nelle opzioni avanzate: la variante
 di compensazione (nessuna di default / +1 / +2 PV per posto, §10.1), la variante «chi comincia ruota»
-(§5.5, spenta di default) e il seed. Con la rotazione il pannello giocatori li elenca nell'ordine del
-round in corso.
+(§5.5, spenta di default), la variante «carte di partenza» (§5.6, spenta di default) e il seed. Con la
+rotazione il pannello giocatori li elenca nell'ordine del round in corso. Sopra le varianti un consiglio
+dice quale conviene per il numero di giocatori scelto; se ne sono attive più di una, un avviso ricorda
+che di solito se ne usa una sola.
 
 **Partita.** Tre colonne che collassano in verticale sotto i 760 px:
 

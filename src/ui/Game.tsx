@@ -146,6 +146,7 @@ export function Game({ iniziale, livello, velocita, onVelocita, anteprima, onAnt
         )}
         {s.compensazione > 0 && <span className="muted">Compensazione +{s.compensazione} PV per posto</span>}
         {s.rotazione && <span className="muted">Chi comincia ruota</span>}
+        {s.carteDiPartenza && <span className="muted">Carte di partenza</span>}
         <span className="muted">Seed {s.seed}</span>
         <button
           className="link-btn"
