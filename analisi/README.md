@@ -13,7 +13,7 @@ storia del repository.
 
 ## In breve
 
-1. **Chi comincia è avvantaggiato, e lo è di più quanto meglio si gioca.** A 2 giocatori il primo vince il 60%
+1. **Chi comincia è avvantaggiato, e lo è di più quanto meglio si gioca.** A 2 giocatori il primo vince il 58%
    delle partite, a 8 il 20% invece del 12,5%. È il problema principale. A 2 giocatori lo risolve far ruotare chi
    comincia; **da 3 a 8 giocatori lo risolvono le carte di partenza.** La compensazione in PV va bene a 2 e 3
    giocatori, poi esagera. Nel sito sono tutte e tre varianti facoltative, e la schermata iniziale consiglia quella
@@ -23,7 +23,8 @@ storia del repository.
 4. **I pianeti da 4-5 PV si colonizzano di rado, e quelli da 1 PV non sono più facili di quelli da 2.** Vale per i
    pianeti originali come per quelli nuovi: i 36 nuovi si comportano come gli originali dello stesso valore.
 5. **Le carte che cambiano i tracciati sono le più forti**, comprese tre nuove (Sbarco, Ribaltone, Rimpasto).
-   Equilibrio politico è troppo facile; molte carte FINE PARTITA, vecchie e nuove, hanno soglie troppo alte.
+   Equilibrio politico è troppo facile e tre carte FINE PARTITA originali hanno soglie troppo alte. Le carte FINE
+   PARTITA nuove sono state ritoccate e ora valgono quanto le originali.
 6. **In tanti la partita regge:** da 5 a 8 giocatori il vincitore fa circa 13 PV e il Mercato non resta mai vuoto,
    ma un turno su quattro passa senza nulla da colonizzare.
 7. **Non fanno differenza:** il mazzo completo invece del ridotto, e un round in più a 4 giocatori.
@@ -34,13 +35,13 @@ Quota di vittorie per posto, in percentuale (senza vantaggi ogni posto vincerebb
 
 | Giocatori | Atteso | Vittorie per posto |
 |---|---:|---|
-| 2 | 50 | **60** / 40 |
-| 3 | 33 | **45** / 29 / 26 |
-| 4 | 25 | **35** / 27 / 18 / 20 |
-| 5 | 20 | **33** / 21 / 18 / 15 / 14 |
-| 6 | 17 | **26** / 19 / 16 / 14 / 13 / 13 |
-| 7 | 14 | **22** / 16 / 15 / 13 / 13 / 10 / 11 |
-| 8 | 12,5 | **20** / 16 / 14 / 11 / 10 / 10 / 10 / 10 |
+| 2 | 50 | **58** / 42 |
+| 3 | 33 | **43** / 30 / 27 |
+| 4 | 25 | **35** / 27 / 18 / 19 |
+| 5 | 20 | **32** / 21 / 18 / 15 / 14 |
+| 6 | 17 | **25** / 19 / 17 / 14 / 13 / 13 |
+| 7 | 14 | **22** / 16 / 15 / 13 / 13 / 10 / 10 |
+| 8 | 12,5 | **20** / 15 / 14 / 11 / 10 / 10 / 10 / 10 |
 
 Il margine di errore è di 2 punti: le differenze sono reali. Lo spareggio a favore di chi gioca più tardi non basta
 a compensare. È la difesa a far crescere il vantaggio: col bot senza difesa a 2 giocatori il primo vince il 53%, a 4
@@ -57,40 +58,42 @@ nessuno dei pianeti nuovi lo è.
 
 | Giocatori | Nessuna | Carte di partenza | Chi comincia ruota | +1 PV per posto |
 |---|---:|---:|---:|---:|
-| 2 | 18,9 | 11,9 | **2,5** | 4,6 |
-| 3 | 18,4 | **2,6** | 8,5 | 6,3 |
-| 4 | 16,6 | **1,8** | 7,6 | 11,5 |
-| 5 | 18,8 | **5,8** | 12,8 | 13,2 |
-| 6 | 12,9 | **6,5** | 12,7 | 20,8 |
-| 7 | 11,9 | **6,5** | 11,9 | 23,5 |
-| 8 | 10,2 | **6,3** | 12,7 | 24,9 |
+| 2 | 16,7 | 11,6 | **5,6** | **4,4** |
+| 3 | 16,3 | **0,9** | 8,9 | 6,0 |
+| 4 | 16,6 | **3,6** | 7,4 | 11,2 |
+| 5 | 18,4 | **4,6** | 13,0 | 12,6 |
+| 6 | 12,0 | **6,6** | 13,1 | 20,7 |
+| 7 | 11,5 | **6,1** | 11,5 | 23,1 |
+| 8 | 10,8 | **7,1** | 13,3 | 24,9 |
 
 Il dettaglio da 2 a 4 giocatori, con anche le varianti che non sono nel sito:
 
 | Variante | 2 giocatori | 3 giocatori | 4 giocatori |
 |---|---|---|---|
-| nessuna | 60 / 40 | 45 / 29 / 26 | 35 / 27 / 18 / 20 |
-| carte di partenza (il posto k parte con k carte) | 56 / 44 | **35 / 32 / 33** | **24 / 25 / 24 / 26** |
-| chi comincia ruota a ogni round | **51 / 49** | 38 / 34 / 29 | 27 / 26 / 27 / 20 |
-| +1 PV a fine partita per ogni posto dopo il primo | 52 / 48 | 33 / 30 / 37 | 21 / 23 / 23 / 33 |
-| +2 PV a fine partita per ogni posto dopo il primo | 46 / 54 | 24 / 29 / 47 | 11 / 18 / 25 / 46 |
-| chi comincia ruota, più 1 PV per posto | 44 / 56 | 27 / 34 / 39 | 16 / 23 / 30 / 31 |
-| il primo giocatore muove 1 solo indicatore nel primo turno | 43 / 57 | 30 / 38 / 32 | 20 / 33 / 24 / 23 |
+| nessuna | 58 / 42 | 43 / 30 / 27 | 35 / 27 / 18 / 19 |
+| carte di partenza (il posto k parte con k carte) | 56 / 44 | **34 / 33 / 33** | **25 / 26 / 23 / 26** |
+| chi comincia ruota a ogni round | **53 / 47** | 38 / 34 / 29 | 27 / 26 / 27 / 20 |
+| +1 PV a fine partita per ogni posto dopo il primo | **52 / 48** | 33 / 30 / 36 | 21 / 23 / 23 / 32 |
+| +2 PV a fine partita per ogni posto dopo il primo | 45 / 55 | 24 / 29 / 46 | 11 / 18 / 25 / 46 |
+| chi comincia ruota, più 1 PV per posto | 46 / 54 | 28 / 34 / 39 | 16 / 23 / 30 / 31 |
+| il primo giocatore muove 1 solo indicatore nel primo turno | 43 / 57 | 29 / 38 / 32 | 20 / 33 / 25 / 23 |
 
 - **Carte di partenza** (SPEC §5.6: il 2º giocatore parte con 1 carta, il 3º con 2, dal 4º in poi con 3). A 2
   giocatori non bastano, ma da 3 a 8 sono la correzione migliore. A 3 e 4 giocatori la partita diventa pari. Da 5 a
-  8 lo scarto scende a circa 6 punti, con un leggero vantaggio per gli ultimi: a 8 giocatori i primi due vincono il
-  9% delle partite, gli ultimi due il 15-16%. Con tante carte in gioco le partite sono anche un po' più ricche
+  8 lo scarto scende a circa 6 punti, con un leggero vantaggio per gli ultimi: a 8 giocatori i primi due vincono
+  l'8-9% delle partite, gli ultimi due il 15-16%. Con tante carte in gioco le partite sono anche un po' più ricche
   (vincitore da 13 a 15 PV, turni a vuoto dal 26 al 22% a 8 giocatori).
-- **Chi comincia ruota** (SPEC §5.5). **A 2 giocatori è la correzione migliore:** 51 / 49, e vale allo stesso modo
-  col bot senza difesa (52 / 48). In più le partite si fanno più ricche (vincitore da 19,6 a 23,4 PV): giocando due
+- **Chi comincia ruota** (SPEC §5.5). **A 2 giocatori è la correzione migliore, alla pari con la compensazione:**
+  53 / 47 contro 52 / 48, una differenza dentro il margine di errore. Ma la rotazione vale allo stesso modo col bot
+  senza difesa (52 / 48), mentre 1 PV per posto lì esagera (47 / 53): la compensazione giusta cambia con la bravura
+  dei giocatori, la rotazione no. In più le partite si fanno più ricche (vincitore da 19,8 a 23,5 PV): giocando due
   turni di fila si può preparare la Configurazione e colonizzare. Da 3 giocatori in su aiuta meno, perché il primo
   round, quello in cui si colonizza di più, lo apre comunque il posto 1. Da 5 giocatori in su, con 4 round,
   cominciano un round solo i primi quattro posti: i primi tre vincono il doppio degli ultimi.
 - **Compensazione in PV** (SPEC §10.1). È la più semplice. **1 PV per posto** rende la partita quasi pari a 2
-  giocatori (52 / 48) e a 3 (33 / 30 / 37). A 4 favorisce già l'ultimo (33%); da 5 giocatori in su lo favorisce
+  giocatori (52 / 48) e a 3 (33 / 30 / 36). A 4 favorisce già l'ultimo (32%); da 5 giocatori in su lo favorisce
   troppo, perché all'ultimo posto i PV di compensazione diventano tanti in partite da 13 PV (a 8 giocatori
-  l'ultimo vince il 30% delle partite, il primo il 5%). 2 PV per posto sono troppi.
+  l'ultimo vince il 29% delle partite, il primo il 5%). 2 PV per posto sono troppi.
 - **Primo turno con 1 mossa:** sposta il vantaggio sul secondo giocatore.
 - **Più varianti insieme** esagerano a favore degli ultimi: meglio usarne una sola.
 
@@ -114,17 +117,17 @@ La difesa toglie punti a tutti, ma le partite restano vive:
 
 | | PV del vincitore | Turni a vuoto | Partite povere (vincitore ≤ 5 PV) |
 |---|---:|---:|---:|
-| 2 giocatori | 19,6 | 8% | 0,1% |
-| 2 giocatori, senza difesa | 25,8 | 5% | 0,0% |
-| 4 giocatori | 14,6 | 16% | 0,5% |
-| 4 giocatori, senza difesa | 17,6 | 12% | 0,2% |
-| 8 giocatori | 13,1 | 26% | 0,5% |
-| 8 giocatori, senza difesa | 15,5 | 21% | 0,0% |
+| 2 giocatori | 19,8 | 8% | 0,1% |
+| 2 giocatori, senza difesa | 25,7 | 5% | 0,0% |
+| 4 giocatori | 14,8 | 16% | 0,4% |
+| 4 giocatori, senza difesa | 17,8 | 12% | 0,2% |
+| 8 giocatori | 13,3 | 26% | 0,3% |
+| 8 giocatori, senza difesa | 15,7 | 21% | 0,0% |
 
 Un «turno a vuoto» è un turno in cui in Fase B non c'è nulla da colonizzare né dove schierare, e si pesca soltanto.
 Il Mercato non si rinnova finché qualcuno non colonizza, quindi può restare bloccato su tessere difficili. Un
 Mercato che a fine round scarta la tessera rimasta più a lungo alza i punteggi, ma peggiora molto il vantaggio del
-primo giocatore (a 2 giocatori 72 / 28), perché la tessera nuova arriva proprio prima del suo turno.
+primo giocatore (a 2 giocatori 73 / 27), perché la tessera nuova arriva proprio prima del suo turno.
 
 ### Il bot attuale contro quello precedente
 
@@ -154,7 +157,7 @@ Possibili correzioni, da provare (servono modifiche al motore):
 |---:|---:|---:|---:|---:|---:|
 | 1 | 14 | 6,6% | 75% | 76% | 75% |
 | 2 | 18 | 7,3% | 78% | 79% | 77% |
-| 3 | 24 | 2,1% | 69% | 68% | 69% |
+| 3 | 24 | 2,1% | 68% | 68% | 68% |
 | 4 | 12 | 0,4% | 47% | 44% | 50% |
 | 5 | 4 | 0,08% | 23% | 22% | 23% |
 
@@ -175,45 +178,48 @@ quanto loro.
 Le misure dipendono da come il bot usa le carte: rivela una carta quando il turno, con la carta, vale più del punto
 che la carta varrebbe tenuta coperta, e al limite di mano scarta quella che vale meno da qui a fine partita.
 
-- **Le carte sui tracciati sono le più forti:** chi riceve Colpo di stato vince il 59% in più della media, Sbarco il
-  50%, Ribaltone il 48%, Propaganda il 45%, Rimpasto il 44%, Elezioni anticipate il 43%, Ambasciata galattica il 42%.
+- **Le carte sui tracciati sono le più forti:** chi riceve Colpo di stato vince il 61% in più della media, Sbarco il
+  51%, Ribaltone il 46%, Propaganda e Rimpasto il 44%, Elezioni anticipate il 43%, Ambasciata galattica il 39%.
   Colpo di stato (scambia due indicatori) resta la candidata principale a un ritocco.
-- **Le carte nuove, nel complesso, valgono quanto le originali:** chi riceve una SUBITO nuova vince in media il 4%
-  in più della media, con una originale il 6%.
+- **Le carte nuove, nel complesso, valgono quanto le originali:** chi riceve una SUBITO nuova vince in media il 3%
+  in più della media, con una originale il 5%.
 - **Alcune carte il bot non le gioca quasi mai:** Veto, Lobby, Amnistia, Crisi di governo, Polarizzazione, Rivolta
   coloniale, Trasferimento di truppe e Prelazione sono rivelate in meno del 5% dei casi in cui il bot le ha. Per
   Veto, Lobby e Crisi il bot non sa valutare il blocco per il turno dopo; quando le rivela, chi le gioca vince più
   della media. Su queste carte servono partite vere.
-- **Deboli:** Blocco navale e Sabotaggio (chi le riceve vince il 17% e il 13% in meno della media). Per Tributo,
+- **Deboli:** Blocco navale e Sabotaggio (chi le riceve vince il 19% e il 10% in meno della media). Per Tributo,
   Ritirata forzata, Sussidi e Spionaggio il confronto inganna: il bot le rivela proprio quando sta andando male (ha
   meno pianeti degli altri, o nessuna azione possibile), quindi chi le rivela vince meno anche se la carta in sé
   aiuta.
-- **Equilibrio politico** (FINE PARTITA, 3 PV con pianeti controllati su 4 tracciati diversi) fa punti nel 70% dei
+- **Equilibrio politico** (FINE PARTITA, 3 PV con pianeti controllati su 4 tracciati diversi) fa punti nel 71% dei
   casi, con 2,1 PV medi: è troppo facile per il valore che dà. Si potrebbe chiedere 5 tracciati, o scendere a 2 PV.
-- **Molte carte FINE PARTITA hanno soglie troppo alte.** In media una FINE tenuta fino alla fine vale 0,8 PV fra le
-  originali e 0,6 fra le nuove, meno di una SUBITO tenuta coperta (1 PV). Le più difficili fanno punti in meno del
-  15% dei casi: fra le originali Impero minore, Primo contatto ed Espansione; fra le nuove Invasore (6%),
-  Guarnigione, Collezionista, Arsenale (10%) e Moderazione (12%). Si potrebbero abbassare le soglie.
+- **Le carte FINE PARTITA nuove sono state ritoccate.** Nella prima misura 9 delle 18 carte nuove valevano in
+  media meno di 0,5 PV a carta tenuta (Invasore faceva punti solo nel 6% dei casi), e in media una FINE nuova
+  valeva 0,6 PV contro 0,8 delle originali. Con soglie e premi più bassi (SPEC §9.1) ora le nuove valgono fra 0,6
+  e 1,3 PV, in media 0,9.
+- **Restano difficili tre carte FINE PARTITA originali:** Impero minore, Primo contatto ed Espansione fanno punti
+  nel 13-15% dei casi e valgono in media 0,25-0,3 PV, meno di una SUBITO tenuta coperta (1 PV). Si potrebbero
+  abbassare le soglie (2 pianeti minori invece di 3; presenza su 4 pianeti invece di 5; 3 omini invece di 4).
 - **Rincorsa** fa punti spesso (1,3 PV medi), ma la tiene chi è indietro: è una carta di consolazione, e va bene
   così.
 
 ## 6. Da 5 a 8 giocatori
 
-- **Punteggi:** il vincitore fa circa 13 PV, contro 19,6 a 2 giocatori e 14,6 a 4. Ognuno gioca solo 4 turni, ma
+- **Punteggi:** il vincitore fa circa 13 PV, contro 19,8 a 2 giocatori e 14,8 a 4. Ognuno gioca solo 4 turni, ma
   in tanti si colonizza di più in totale (13 pianeti a partita a 8 giocatori), quindi i punti per turno restano
   simili.
 - **Il Mercato regge:** con 72 pianeti nessuna partita è rimasta senza tessere e non serve rimescolare.
 - **Più turni a vuoto:** dal 21% a 5 giocatori al 26% a 8. Fra un tuo turno e il successivo gli altri colonizzano
   e muovono molto, e le 4 tessere del Mercato cambiano spesso. Un Mercato da 5 tessere oltre i 6 giocatori sarebbe da
   provare.
-- **Lo spareggio conta di più:** decide il 14-17% delle partite (contro il 7% a 2 giocatori).
-- **Un bot solo contro bot casuali vince ancora il 92-96% delle partite:** anche in tanti, giocare bene conta.
+- **Lo spareggio conta di più:** decide il 14-17% delle partite (contro il 6% a 2 giocatori).
+- **Un bot solo contro bot casuali vince ancora il 93-96% delle partite:** anche in tanti, giocare bene conta.
 
 ## 7. Cosa non fa differenza
 
 - **Mazzo completo o ridotto:** punteggi, ritmo e vantaggio del primo giocatore restano simili a ogni numero di
   giocatori.
-- **6 round a 4 giocatori:** il vincitore passa da 14,6 a 16,3 PV, ma il vantaggio del primo giocatore resta quasi
+- **6 round a 4 giocatori:** il vincitore passa da 14,8 a 16,5 PV, ma il vantaggio del primo giocatore resta quasi
   identico. È una scelta di durata, non di equilibrio.
 
 ## Proposte, in ordine
@@ -221,8 +227,8 @@ che la carta varrebbe tenuta coperta, e al limite di mano scarta quella che vale
 1. **Ordine di turno:** provare dal vivo **chi comincia ruota** a 2 giocatori e le **carte di partenza** da 3 a 8.
    Sono varianti del sito (opzioni avanzate) e del regolamento. Da 5 giocatori in su le carte di partenza
    favoriscono un poco gli ultimi: se dal vivo esagerano, si può provare a darne al massimo 2.
-2. **Carte:** ritoccare Colpo di stato ed Equilibrio politico; abbassare le soglie delle carte FINE PARTITA più
-   difficili; provare dal vivo le carte che il bot non gioca quasi mai.
+2. **Carte:** ritoccare Colpo di stato ed Equilibrio politico; abbassare le soglie di Impero minore, Primo
+   contatto ed Espansione; provare dal vivo le carte che il bot non gioca quasi mai.
 3. **Armate:** decidere se la conquista deve contare di più; se sì, provare una delle tre correzioni del punto 3.
 4. **Pianeti:** ritoccare i requisiti dei pianeti da 1 PV e da 5 PV.
 5. **Partite affollate:** provare un Mercato da 5 tessere da 6 giocatori in su.

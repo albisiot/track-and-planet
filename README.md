@@ -35,23 +35,25 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
     avversario» (Carestia, Tributo) o il giocatore dopo di te (Ostruzionismo); altre premiano i pianeti di un
     tracciato (Accademia delle scienze, Caserme, Borsa galattica, Mecenatismo). Terraformazione si mette sotto un
     pianeta e gli aggiunge 2 PV;
-  - **18 carte FINE PARTITA nuove**, per esempio Collezionista (un pianeta minore, uno medio e uno maggiore),
-    Pace armata (un pianeta MIL e uno DIP), Signore della guerra, Rincorsa (premia chi ha meno omini) e Mani
-    pulite (nessuna SUBITO in mano).
+  - **18 carte FINE PARTITA nuove**, per esempio Collezionista (pianeti di classi diverse), Pace armata (un
+    pianeta MIL e uno DIP), Signore della guerra, Rincorsa (premia chi ha meno omini) e Mani pulite (nessuna
+    SUBITO in mano). Le soglie sono tarate con le partite simulate: tenuta fino alla fine, una carta nuova vale
+    in media 0,9 PV, quanto le originali.
 
   Le trovi tutte nella pagina «Pianeti e carte». Ogni effetto ha un suo test, i bot le sanno usare e la barra
   della partita elenca gli effetti in corso.
 - **Quale variante scegliere, rifatto con il gioco nuovo.** Con i contenuti nuovi le carte di partenza diventano
-  la correzione migliore da 3 a 8 giocatori; a 2 resta «chi comincia ruota»:
+  la correzione migliore da 3 a 8 giocatori. A 2 resta consigliata «chi comincia ruota»: +1 PV per posto pareggia
+  quasi altrettanto, ma la rotazione vale allo stesso modo con giocatori bravi o meno:
 
   | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto | Carte di partenza |
   |---|---|---|---|---|
-  | 2 | 60 / 40 | **51 / 49** | 52 / 48 | 56 / 44 |
-  | 3 | 45 / 29 / 26 | 38 / 34 / 29 | 33 / 30 / 37 | **35 / 32 / 33** |
-  | 4 | 35 / 27 / 18 / 20 | 27 / 26 / 27 / 20 | 21 / 23 / 23 / 33 | **24 / 25 / 24 / 26** |
+  | 2 | 58 / 42 | **53 / 47** | 52 / 48 | 56 / 44 |
+  | 3 | 43 / 30 / 27 | 38 / 34 / 29 | 33 / 30 / 36 | **34 / 33 / 33** |
+  | 4 | 35 / 27 / 18 / 19 | 27 / 26 / 27 / 20 | 21 / 23 / 23 / 32 | **25 / 26 / 23 / 26** |
 
   (vittorie per posto, in percentuale). Da 5 a 8 giocatori, senza varianti il primo vince molto più del dovuto (a 8
-  il 20% invece del 12,5%); con le carte di partenza ogni posto resta vicino all'atteso (a 8 fra il 9 e il 16%),
+  il 20% invece del 12,5%); con le carte di partenza ogni posto resta vicino all'atteso (a 8 fra l'8 e il 16%),
   mentre la compensazione in PV favorisce troppo l'ultimo. Con le carte di partenza, dal 4º giocatore in poi si
   parte con 3 carte. La schermata iniziale dà il consiglio giusto per ogni numero di giocatori.
 - **Print & play** di 22 pagine: 72 tessere, 92 carte e segnalini per 8 colori.

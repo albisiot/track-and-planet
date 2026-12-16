@@ -89,16 +89,8 @@ export function sogliaFine(s: GameState, g: number, cartaId: string): Soglia | n
     case 'totale':
       return { valore: ctrl.length, soglia: 4, premio: 4 };
     // espansione
-    case 'collezione': {
-      const classi = new Set(ctrl.map((p) => planetDef(p.planetId).classe));
-      return { valore: classi.size, soglia: 3, premio: 3 };
-    }
-    case 'media':
-      return { valore: ctrl.filter((p) => planetDef(p.planetId).pv === 3).length, soglia: 2, premio: 2 };
     case 'tesoro':
-      return { valore: ctrl.reduce((a, p) => a + planetDef(p.planetId).pv, 0), soglia: 10, premio: 3 };
-    case 'esercito':
-      return { valore: s.inGioco.filter((p) => armateDi(p, g) > 0).length, soglia: 3, premio: 2 };
+      return { valore: ctrl.reduce((a, p) => a + planetDef(p.planetId).pv, 0), soglia: 8, premio: 3 };
     case 'pace':
       return { valore: coppiaDiversa(ctrl, 'MIL', 'DIP'), soglia: 2, premio: 2 };
     case 'progresso':
@@ -108,7 +100,7 @@ export function sogliaFine(s: GameState, g: number, cartaId: string): Soglia | n
     case 'moderati':
       return {
         valore: ctrl.filter((p) => planetDef(p.planetId).requisiti.some((r) => r.op === '=' && r.valore === 3)).length,
-        soglia: 3,
+        soglia: 2,
         premio: 2,
       };
     case 'liberi':
@@ -151,20 +143,32 @@ export function punteggioFine(s: GameState, g: number, cartaId: string): number 
       return ctrl.some((p) => planetDef(p.planetId).pv === V) ? 3 : 0;
     }
     // espansione
+    case 'collezione': {
+      const classi = new Set(ctrl.map((p) => planetDef(p.planetId).classe)).size;
+      return classi >= 3 ? 3 : classi === 2 ? 1 : 0;
+    }
+    case 'media':
+      return Math.min(3, ctrl.filter((p) => planetDef(p.planetId).pv === 3).length);
     case 'dominio':
-      return ctrl.length > 0 && s.giocatori.every((o) => o.id === g || pianetiControllati(s, o.id).length < ctrl.length) ? 3 : 0;
+      return ctrl.length > 0 && s.giocatori.every((o) => o.id === g || pianetiControllati(s, o.id).length <= ctrl.length) ? 2 : 0;
     case 'rincorsa': {
       const miei = s.inGioco.filter((p) => p.fondatore === g).length;
       return Math.min(2, s.giocatori.filter((o) => o.id !== g && s.inGioco.filter((p) => p.fondatore === o.id).length > miei).length);
     }
     case 'arsenale': {
       const mie = s.giocatori[g].riservaArmate;
-      return s.giocatori.every((o) => o.id === g || o.riservaArmate < mie) ? 3 : 0;
+      return s.giocatori.every((o) => o.id === g || o.riservaArmate <= mie) ? 2 : 0;
     }
     case 'guarnigione':
-      return ctrl.length >= 2 && ctrl.every((p) => armateDi(p, g) >= 1) ? 2 : 0;
-    case 'invasore':
-      return 2 * ctrl.filter((p) => p.fondatore !== g).length;
+      return Math.min(3, ctrl.filter((p) => armateDi(p, g) >= 1).length);
+    case 'invasore': {
+      const altrui = s.inGioco.filter((p) => p.fondatore !== g && armateDi(p, g) > 0);
+      return altrui.some((p) => controllore(p, n) === g) ? 3 : altrui.length ? 1 : 0;
+    }
+    case 'esercito': {
+      const pianeti = s.inGioco.filter((p) => armateDi(p, g) > 0).length;
+      return pianeti >= 3 ? 2 : pianeti === 2 ? 1 : 0;
+    }
     case 'biblioteca':
       return s.giocatori[g].mano.filter((c) => cardDef(c).tipo === 'fine' && c !== cartaId).length;
     case 'pulite':

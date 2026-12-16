@@ -521,28 +521,28 @@
   "id": "collezione",
   "tipo": "fine",
   "nome": "Collezionista",
-  "testo": "+3 PV se controlli almeno 1 Pianeta minore, 1 medio e 1 maggiore.",
+  "testo": "+1 PV se controlli Pianeti di 2 classi diverse, +3 PV se di tutte e 3 (minore, medio, maggiore).",
   "copie": 1
  },
  {
   "id": "media",
   "tipo": "fine",
   "nome": "Ceto medio",
-  "testo": "+2 PV se controlli almeno 2 Pianeti medi (3 PV).",
+  "testo": "+1 PV per ogni Pianeta medio (3 PV) che controlli, al massimo 3.",
   "copie": 1
  },
  {
   "id": "tesoro",
   "tipo": "fine",
   "nome": "Tesoro galattico",
-  "testo": "+3 PV se i Pianeti che controlli valgono in tutto almeno 10 PV.",
+  "testo": "+3 PV se i Pianeti che controlli valgono in tutto almeno 8 PV.",
   "copie": 1
  },
  {
   "id": "dominio",
   "tipo": "fine",
   "nome": "Dominio assoluto",
-  "testo": "+3 PV se controlli più Pianeti di ogni avversario.",
+  "testo": "+2 PV se controlli almeno 1 Pianeta e nessun avversario ne controlla più di te.",
   "copie": 1
  },
  {
@@ -556,28 +556,28 @@
   "id": "guarnigione",
   "tipo": "fine",
   "nome": "Guarnigione",
-  "testo": "+2 PV se controlli almeno 2 Pianeti e hai almeno 1 armata su ciascuno.",
+  "testo": "+1 PV per ogni Pianeta che controlli con almeno 1 tua armata sopra, al massimo 3.",
   "copie": 1
  },
  {
   "id": "invasore",
   "tipo": "fine",
   "nome": "Invasore",
-  "testo": "+2 PV per ogni Pianeta che controlli senza esserne il fondatore.",
+  "testo": "+1 PV se hai armate su un Pianeta fondato da un avversario, +3 PV invece se ne controlli uno.",
   "copie": 1
  },
  {
   "id": "esercito",
   "tipo": "fine",
   "nome": "Esercito permanente",
-  "testo": "+2 PV se hai armate su almeno 3 Pianeti diversi.",
+  "testo": "+1 PV se hai armate su almeno 2 Pianeti diversi, +2 PV se su almeno 3.",
   "copie": 1
  },
  {
   "id": "arsenale",
   "tipo": "fine",
   "nome": "Arsenale",
-  "testo": "+3 PV se hai più armate in riserva di ogni avversario.",
+  "testo": "+2 PV se nessun avversario ha più armate di te in riserva.",
   "copie": 1
  },
  {
@@ -605,7 +605,7 @@
   "id": "moderati",
   "tipo": "fine",
   "nome": "Moderazione",
-  "testo": "+2 PV se controlli almeno 3 Pianeti con un requisito «= 3».",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito «= 3».",
   "copie": 1
  },
  {

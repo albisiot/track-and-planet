@@ -62,7 +62,7 @@ describe('carte FINE PARTITA (§9, esempio di §14.2)', () => {
     // massimo di armate su un pianeta = 2 (amsterra e pondravica), controllati da Anna
     expect(punteggioFine(s, 0, 'simbolica')).toBe(3);
     // Bruno non ha nulla, salvo le carte che premiano chi resta indietro o tiene le forze in riserva
-    const bruno: Record<string, number> = { rincorsa: 1, arsenale: 3, pulite: 3 };
+    const bruno: Record<string, number> = { rincorsa: 1, arsenale: 2, pulite: 3 };
     for (const c of CARDS.filter((c) => c.tipo === 'fine')) expect(punteggioFine(s, 1, c.id), c.id).toBe(bruno[c.id] ?? 0);
   });
 
@@ -70,11 +70,11 @@ describe('carte FINE PARTITA (§9, esempio di §14.2)', () => {
     const s = scenario();
     const anna: Record<string, number> = {
       collezione: 3, // un pianeta minore, uno medio e due maggiori
-      media: 0, // un solo pianeta da 3 PV
+      media: 1, // un solo pianeta da 3 PV
       tesoro: 3, // 1 + 3 + 5 + 4 = 13 PV
-      dominio: 3, // 4 pianeti contro 0
+      dominio: 2, // 4 pianeti contro 0
       rincorsa: 0,
-      guarnigione: 0, // Grovak non ha armate
+      guarnigione: 3, // armate su Amsterra, Pondravica ed Elyssendrae, non su Grovak
       invasore: 0, // li ha fondati tutti lei
       esercito: 2, // armate su Amsterra, Pondravica ed Elyssendrae
       arsenale: 0, // 7 in riserva contro le 12 di Bruno
@@ -89,9 +89,31 @@ describe('carte FINE PARTITA (§9, esempio di §14.2)', () => {
       signore: 3, // 5 armate contro 0
     };
     for (const [id, pv] of Object.entries(anna)) expect(punteggioFine(s, 0, id), id).toBe(pv);
+    // Invasore: 1 PV con armate su un pianeta altrui, 3 se ne controlla uno; Esercito: 1 PV con 2 pianeti
+    s.inGioco[0].armate[1] = 1; // Amsterra: Anna 1 + 2, Bruno 1
+    expect(punteggioFine(s, 1, 'invasore')).toBe(1);
+    s.inGioco[3].armate[1] = 2; // Elyssendrae: Anna 1 + 1, Bruno 2 → la parità va al fondatore
+    expect(punteggioFine(s, 1, 'invasore')).toBe(1);
+    expect(punteggioFine(s, 1, 'esercito')).toBe(1);
+    s.inGioco[1].armate = { 1: 2 }; // Pondravica: Anna 1, Bruno 2 → la controlla Bruno
+    expect(punteggioFine(s, 1, 'invasore')).toBe(3);
+    expect(punteggioFine(s, 1, 'esercito')).toBe(2);
     // la coppia deve stare su due pianeti diversi: un solo pianeta con MIL e DIP non basta
     s.inGioco = [{ planetId: 'grovak', fondatore: 0, armate: {} }];
     expect(punteggioFine(s, 0, 'pace')).toBe(0);
+    // Collezionista: due classi valgono 1 PV; Dominio assoluto e Arsenale valgono anche in parità
+    s.inGioco = [
+      { planetId: 'grovak', fondatore: 0, armate: {} },
+      { planetId: 'amsterra', fondatore: 0, armate: {} },
+      { planetId: 'kronoc', fondatore: 1, armate: {} },
+      { planetId: 'baitello', fondatore: 1, armate: {} },
+    ];
+    expect(punteggioFine(s, 0, 'collezione')).toBe(1);
+    expect(punteggioFine(s, 0, 'dominio')).toBe(2);
+    expect(punteggioFine(s, 1, 'dominio')).toBe(2);
+    s.giocatori[0].riservaArmate = s.giocatori[1].riservaArmate;
+    expect(punteggioFine(s, 0, 'arsenale')).toBe(2);
+    expect(punteggioFine(s, 1, 'arsenale')).toBe(2);
     // Biblioteca conta le altre FINE PARTITA in mano, Mani pulite si perde con una SUBITO
     s.giocatori[0].mano = ['biblioteca', 'totale', 'corona', 'rivoluzione'];
     expect(punteggioFine(s, 0, 'biblioteca')).toBe(2);

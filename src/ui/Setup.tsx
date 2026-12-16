@@ -70,13 +70,13 @@ export const PREFERENZE_INIZIALI: Preferenze = {
 /** Schermata di preparazione (SPEC §12.2). */
 /** Consiglio sulle varianti, dalle simulazioni (analisi/README.md): vittorie per posto senza varianti e con la migliore. */
 const CONSIGLI: Record<number, string> = {
-  2: 'A 2 giocatori conviene «Ruota a ogni round»: nelle partite simulate il primo vince il 51% delle volte invece del 60%.',
-  3: 'A 3 giocatori conviene «Carte di partenza», o quasi altrettanto +1 PV per posto: nelle partite simulate le vittorie per posto passano da 45 / 29 / 26% a 35 / 32 / 33% (con +1 PV 33 / 30 / 37%).',
-  4: 'A 4 giocatori conviene «Carte di partenza»: nelle partite simulate le vittorie per posto passano da 35 / 27 / 18 / 20% a 24 / 25 / 24 / 26%.',
-  5: 'A 5 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 33% delle volte invece del 20% atteso; con le carte ogni posto vince fra il 17 e il 23%.',
-  6: 'A 6 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 26% delle volte invece del 17% atteso; con le carte ogni posto vince fra il 13 e il 20%.',
-  7: 'A 7 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 22% delle volte invece del 14% atteso; con le carte ogni posto vince fra l\'11 e il 18%.',
-  8: 'A 8 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 20% delle volte invece del 12,5% atteso; con le carte ogni posto vince fra il 9 e il 16%.',
+  2: 'A 2 giocatori conviene «Ruota a ogni round»: nelle partite simulate il primo vince il 53% delle volte invece del 58%. +1 PV per posto dà quasi lo stesso, ma dipende di più da quanto si gioca bene.',
+  3: 'A 3 giocatori conviene «Carte di partenza»: nelle partite simulate le vittorie per posto passano da 43 / 30 / 27% a 34 / 33 / 33% (con +1 PV per posto 33 / 30 / 36%).',
+  4: 'A 4 giocatori conviene «Carte di partenza»: nelle partite simulate le vittorie per posto passano da 35 / 27 / 18 / 19% a 25 / 26 / 23 / 26%.',
+  5: 'A 5 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 32% delle volte invece del 20% atteso; con le carte ogni posto vince fra il 18 e il 22%.',
+  6: 'A 6 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 25% delle volte invece del 17% atteso; con le carte ogni posto vince fra il 13 e il 20%.',
+  7: 'A 7 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 22% delle volte invece del 14% atteso; con le carte ogni posto vince fra l\'11 e il 17%.',
+  8: 'A 8 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 20% delle volte invece del 12,5% atteso; con le carte ogni posto vince fra l\'8 e il 16%.',
 };
 
 export function Setup({

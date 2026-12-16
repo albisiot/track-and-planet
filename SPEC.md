@@ -413,9 +413,10 @@ giocatori chi chiude un round apre anche il successivo, quindi gioca due turni d
 - **Spareggio** (§10): vince chi gioca più tardi **nell'ultimo round**.
 - La variante è indipendente dalla compensazione in PV (§10.1) e dalle carte di partenza (§5.6); di
   solito se ne usa una sola, perché sommate favoriscono troppo chi gioca dopo.
-- Nelle simulazioni (bot difficile, 72 pianeti e 92 carte): a 2 giocatori 51/49 (senza variante 60/40), a 3
-  38/34/29, a 4 27/26/27/20; da 5 giocatori in su favorisce i primi tre posti (a 8: 20/17/20/10/9/8/9/7). A 2
-  giocatori è la correzione migliore; da 3 in su funzionano meglio le carte di partenza (§5.6). La schermata
+- Nelle simulazioni (bot difficile, 72 pianeti e 92 carte): a 2 giocatori 53/47 (senza variante 58/42), a 3
+  38/34/29, a 4 27/26/27/20; da 5 giocatori in su favorisce i primi tre posti (a 8: 20/17/21/10/9/8/8/7). A 2
+  giocatori è la correzione migliore insieme alla compensazione (52/48), e a differenza di quella vale allo stesso
+  modo con giocatori più o meno bravi; da 3 in su funzionano meglio le carte di partenza (§5.6). La schermata
   iniziale consiglia la variante adatta al numero di giocatori (§12.2).
 
 ### 5.6 Variante facoltativa: carte di partenza
@@ -429,9 +430,9 @@ dal 4º in poi 3 (il limite di mano). Le carte si distribuiscono nell'ordine dei
   regola (§5.2, Fase C), salvo che ne abbia rivelata una.
 - A fine partita le SUBITO rimaste coperte valgono 1 PV come le altre (§10).
 - Nelle simulazioni (bot difficile, 72 pianeti e 92 carte) è la correzione più equilibrata da 3 giocatori in
-  su: a 3 35/32/33 (senza variante 45/29/26), a 4 24/25/24/26 (senza 35/27/18/20); da 5 a 8 lo scarto fra il
-  posto più fortunato e il meno fortunato scende da 10-19 punti a circa 6, con un leggero vantaggio per gli
-  ultimi posti. A 2 giocatori non basta (56/44).
+  su: a 3 34/33/33 (senza variante 43/30/27), a 4 25/26/23/26 (senza 35/27/18/19); da 5 a 8 lo scarto fra il
+  posto più fortunato e il meno fortunato scende da 11-18 punti a 5-7, con un leggero vantaggio per gli ultimi
+  posti. A 2 giocatori non basta (56/44).
 
 ---
 
@@ -741,25 +742,25 @@ totale delle sue armate su tutti i pianeti; `omini` = numero di pianeti di cui �
 ### 9.1 Carte dell'espansione
 
 Le 18 carte FINE PARTITA nuove. Le relative (Dominio assoluto, Arsenale, Signore della guerra) sono più
-difficili in tanti; Rincorsa premia chi resta indietro. Le soglie sono state tarate con le partite fra
-bot: tenute fino alla fine valgono in media 0,6 PV (da 0,1 a 1,3), le originali 0,8 (da 0,25 a 2,1); vedi
-`analisi/README.md`.
+difficili in tanti; Rincorsa premia chi resta indietro. Soglie e premi sono stati tarati con le partite fra
+bot, abbassando quelli delle carte che facevano punti troppo di rado: tenute fino alla fine le nuove valgono in
+media 0,9 PV (da 0,6 a 1,3), le originali 0,8 (da 0,25 a 2,1); vedi `analisi/README.md`.
 
 | id | Nome | Testo sulla carta |
 |---|---|---|
-| `collezione` | Collezionista | +3 PV se controlli almeno 1 Pianeta minore, 1 medio e 1 maggiore. |
-| `media` | Ceto medio | +2 PV se controlli almeno 2 Pianeti medi (3 PV). |
-| `tesoro` | Tesoro galattico | +3 PV se i Pianeti che controlli valgono in tutto almeno 10 PV. |
-| `dominio` | Dominio assoluto | +3 PV se controlli più Pianeti di ogni avversario. |
+| `collezione` | Collezionista | +1 PV se controlli Pianeti di 2 classi diverse, +3 PV se di tutte e 3 (minore, medio, maggiore). |
+| `media` | Ceto medio | +1 PV per ogni Pianeta medio (3 PV) che controlli, al massimo 3. |
+| `tesoro` | Tesoro galattico | +3 PV se i Pianeti che controlli valgono in tutto almeno 8 PV. |
+| `dominio` | Dominio assoluto | +2 PV se controlli almeno 1 Pianeta e nessun avversario ne controlla più di te. |
 | `rincorsa` | Rincorsa | +1 PV per ogni avversario che ha più omini in gioco di te (al massimo 2). |
-| `guarnigione` | Guarnigione | +2 PV se controlli almeno 2 Pianeti e hai almeno 1 armata su ciascuno. |
-| `invasore` | Invasore | +2 PV per ogni Pianeta che controlli senza esserne il fondatore. |
-| `esercito` | Esercito permanente | +2 PV se hai armate su almeno 3 Pianeti diversi. |
-| `arsenale` | Arsenale | +3 PV se hai più armate in riserva di ogni avversario. |
+| `guarnigione` | Guarnigione | +1 PV per ogni Pianeta che controlli con almeno 1 tua armata sopra, al massimo 3. |
+| `invasore` | Invasore | +1 PV se hai armate su un Pianeta fondato da un avversario, +3 PV invece se ne controlli uno. |
+| `esercito` | Esercito permanente | +1 PV se hai armate su almeno 2 Pianeti diversi, +2 PV se su almeno 3. |
+| `arsenale` | Arsenale | +2 PV se nessun avversario ha più armate di te in riserva. |
 | `pace` | Pace armata | +2 PV se controlli 2 Pianeti diversi: uno con un requisito MIL e uno con un requisito DIP. |
 | `progresso` | Progresso sostenibile | +2 PV se controlli 2 Pianeti diversi: uno con un requisito SCI e uno con un requisito NAT. |
 | `eta` | Età dell'oro | +2 PV se controlli 2 Pianeti diversi: uno con un requisito ECO e uno con un requisito CUL. |
-| `moderati` | Moderazione | +2 PV se controlli almeno 3 Pianeti con un requisito «= 3». |
+| `moderati` | Moderazione | +2 PV se controlli almeno 2 Pianeti con un requisito «= 3». |
 | `liberi` | Libero pensiero | +2 PV se controlli almeno 2 Pianeti con un requisito «≥» o «≤». |
 | `infiltrati` | Infiltrati | +2 PV se hai armate su almeno 2 Pianeti fondati da avversari. |
 | `biblioteca` | Biblioteca galattica | +1 PV per ogni altra carta FINE PARTITA che hai in mano. |
@@ -768,19 +769,19 @@ bot: tenute fino alla fine valgono in media 0,6 PV (da 0,1 a 1,3), le originali 
 
 | id | Punteggio |
 |---|---|
-| `collezione` | almeno un `controllato` di ciascuna classe (minore, media, maggiore) → +3 |
-| `media` | almeno 2 `controllati` da 3 PV → +2 |
-| `tesoro` | somma dei PV stampati dei `controllati` ≥ 10 → +3 (Terraformazione non conta) |
-| `dominio` | `controllati > 0` e più di quelli di ogni avversario (in parità niente) → +3 |
+| `collezione` | `controllati` di 2 classi diverse → +1; di tutte e 3 (minore, media, maggiore) → +3 |
+| `media` | +1 per ogni `controllato` da 3 PV, al massimo 3 |
+| `tesoro` | somma dei PV stampati dei `controllati` ≥ 8 → +3 (Terraformazione non conta) |
+| `dominio` | `controllati > 0` e nessun avversario ne ha di più (la parità basta) → +2 |
 | `rincorsa` | +1 per ogni avversario con più `omini`, al massimo 2 |
-| `guarnigione` | almeno 2 `controllati`, e su ciascuno almeno 1 armata del giocatore → +2 |
-| `invasore` | +2 per ogni `controllato` di cui il giocatore non è il fondatore |
-| `esercito` | armate del giocatore su almeno 3 pianeti diversi → +2 |
-| `arsenale` | armate in riserva più di quelle di ogni avversario (in parità niente) → +3 |
+| `guarnigione` | +1 per ogni `controllato` con almeno 1 armata del giocatore, al massimo 3 |
+| `invasore` | armate del giocatore su almeno 1 pianeta fondato da un avversario → +1; se ne controlla almeno uno → +3 invece |
+| `esercito` | armate del giocatore su 2 pianeti diversi → +1; su almeno 3 → +2 |
+| `arsenale` | nessun avversario ha più armate in riserva (la parità basta) → +2 |
 | `pace` | due `controllati` diversi, uno con un requisito MIL e l'altro con un requisito DIP → +2 |
 | `progresso` | idem con SCI e NAT → +2 |
 | `eta` | idem con ECO e CUL → +2 |
-| `moderati` | almeno 3 `controllati` con un requisito «= 3» → +2 |
+| `moderati` | almeno 2 `controllati` con un requisito «= 3» → +2 |
 | `liberi` | almeno 2 `controllati` con un requisito «≥» o «≤» → +2 |
 | `infiltrati` | armate del giocatore su almeno 2 pianeti fondati da avversari → +2 |
 | `biblioteca` | +1 per ogni **altra** carta FINE PARTITA in mano |
@@ -817,8 +818,8 @@ compensazione scelta prima della partita: con `c = 1` il 2º prende +1, il 3º +
 - Nel punteggio è una voce a parte, «Compensazione per l'ordine di turno», e conta nel totale prima
   dello spareggio.
 - Nelle simulazioni (72 pianeti e 92 carte) `c = 1` rende la partita quasi pari a 2 giocatori (52/48) e a 3
-  (33/30/37); a 4 favorisce l'ultimo (33%) e da 5 giocatori in su lo favorisce troppo (a 8 l'ultimo vince il
-  30% delle partite, il primo il 5%). A 2 giocatori `c = 2` dà 46/54.
+  (33/30/36); a 4 favorisce l'ultimo (32%) e da 5 giocatori in su lo favorisce troppo (a 8 l'ultimo vince il
+  29% delle partite, il primo il 5%). A 2 giocatori `c = 2` dà 45/55.
 
 ---
 
