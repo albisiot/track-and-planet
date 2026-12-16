@@ -26,6 +26,8 @@ export interface Preferenze {
   velocita: Velocita;
   /** variante: PV a fine partita per ogni posto dopo il primo (0 = regole base) */
   compensazione: number;
+  /** variante: a ogni round comincia il giocatore successivo */
+  rotazione: boolean;
   /** mostra sotto le tessere con quali movimenti si fanno combaciare */
   anteprima: boolean;
 }
@@ -42,6 +44,7 @@ export const PREFERENZE_INIZIALI: Preferenze = {
   livello: 'normale',
   velocita: 'normale',
   compensazione: 0,
+  rotazione: false,
   anteprima: true,
 };
 
@@ -67,6 +70,7 @@ export function Setup({
       mazzo: pref.mazzo,
       seed: Number.isFinite(n) ? n : randomSeed(),
       compensazione: pref.compensazione,
+      rotazione: pref.rotazione,
     };
     onStart(cfg, pref);
   };
@@ -77,6 +81,14 @@ export function Setup({
     .filter((k) => k <= pref.n)
     .map((k) => `il ${k}º +${(k - 1) * c}`)
     .join(', ');
+  const varianti = [c > 0 && 'compensazione', pref.rotazione && 'chi comincia ruota'].filter(Boolean).join(', ');
+  // consiglio dalle simulazioni (analisi/README.md): vittorie per posto senza varianti e con la variante migliore
+  const consiglio =
+    pref.n === 2
+      ? 'A 2 giocatori conviene «Ruota a ogni round»: nelle partite simulate il primo vince il 51% delle volte invece del 57%.'
+      : pref.n === 3
+        ? 'A 3 giocatori conviene +1 PV per posto: nelle partite simulate le vittorie per posto passano da 42 / 31 / 27% a 33 / 32 / 35%.'
+        : 'A 4 giocatori nessuna variante basta del tutto: sia +1 PV per posto sia la rotazione dimezzano circa il vantaggio del primo.';
 
   return (
     <div className="setup">
@@ -208,8 +220,9 @@ export function Setup({
           </div>
         </fieldset>
 
-        <details className="field" open={c > 0 || undefined}>
-          <summary>Opzioni avanzate{c > 0 ? ' · compensazione attiva' : ''}</summary>
+        <details className="field" open={varianti ? true : undefined}>
+          <summary>Opzioni avanzate{varianti ? ` · varianti: ${varianti}` : ''}</summary>
+          <p className="hint">Chi comincia è avvantaggiato. Due varianti facoltative lo compensano. {consiglio}</p>
           <div className="sub-field">
             <span className="sub-legend">Compensazione per l'ordine di turno</span>
             <div className="seg seg-small">
@@ -226,8 +239,28 @@ export function Setup({
             </div>
             <p className="hint">
               {c === 0
-                ? "Regole base. Chi comincia è avvantaggiato: nelle partite simulate a 2 giocatori il primo vince il 57% delle volte. La variante dà PV a fine partita a chi gioca dopo; la più equilibrata è +1 PV per posto (a 2 giocatori si può provare anche +2)."
+                ? 'Regole base: nessun punto in più a fine partita.'
                 : `Variante: a fine partita ${bonus} PV.`}
+            </p>
+          </div>
+          <div className="sub-field">
+            <span className="sub-legend">Chi comincia</span>
+            <div className="seg seg-small">
+              {[false, true].map((r) => (
+                <button
+                  key={String(r)}
+                  className={`seg-btn${pref.rotazione === r ? ' on' : ''}`}
+                  aria-pressed={pref.rotazione === r}
+                  onClick={() => setPref((p) => ({ ...p, rotazione: r }))}
+                >
+                  {r ? 'Ruota a ogni round' : 'Sempre il primo posto'}
+                </button>
+              ))}
+            </div>
+            <p className="hint">
+              {pref.rotazione
+                ? `Variante: a ogni round comincia il giocatore successivo${pref.n === 2 ? ', quindi chi chiude un round apre anche il successivo' : ''}. Allo spareggio conta l'ordine dell'ultimo round.${c > 0 ? ' Di solito si usa una sola delle due varianti.' : ''}`
+                : 'Regole base: ogni round comincia il giocatore del primo posto.'}
             </p>
           </div>
           <label className="seed-field">

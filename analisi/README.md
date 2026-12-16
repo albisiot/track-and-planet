@@ -1,6 +1,6 @@
 # Analisi di bilanciamento
 
-36.000 partite simulate fra bot, per capire dove il gioco è sbilanciato prima di provarlo dal vivo. Le tabelle
+45.000 partite simulate fra bot, per capire dove il gioco è sbilanciato prima di provarlo dal vivo. Le tabelle
 complete sono in [risultati.md](risultati.md); qui ci sono le conclusioni e le proposte. **Le regole non sono state
 toccate:** le varianti sono state provate solo nella simulazione.
 
@@ -14,7 +14,8 @@ dicono dove guardare, non danno verdetti. La prima analisi, fatta col bot preced
 ## In breve
 
 1. **Chi comincia è avvantaggiato, e lo è di più quanto meglio si gioca.** Col bot più forte, a 2 giocatori il
-   primo vince il 57% delle partite. È il problema principale.
+   primo vince il 57% delle partite. È il problema principale. A 2 giocatori lo risolve far ruotare chi comincia,
+   a 3 la compensazione di 1 PV per posto; a 4 nessuna delle due basta del tutto.
 2. **Il cuore del gioco funziona:** non lasciare pianeti agli avversari conta moltissimo. Se però tutti
    bloccano sempre, la partita si inceppa; difendere solo quando si colonizza la tiene viva.
 3. **Le armate contano poco:** un pianeta difeso da 1 armata del fondatore non si può più conquistare.
@@ -57,6 +58,10 @@ Correzioni provate nella simulazione, col bot attuale:
 | il primo giocatore muove 1 solo indicatore nel primo turno | 47 / 53 | 31 / 38 / 30 | 23 / 32 / 24 / 22 |
 | +1 PV a fine partita per ogni posto dopo il primo | 52 / 48 | 33 / 32 / 35 | 22 / 22 / 24 / 32 |
 | +2 PV a fine partita per ogni posto dopo il primo | 46 / 54 | 24 / 31 / 46 | 13 / 17 / 27 / 44 |
+| chi comincia ruota a ogni round | **51 / 49** | 38 / 34 / 28 | 28 / 28 / 26 / 18 |
+| chi comincia ruota, più 1 PV per posto | 46 / 54 | 29 / 35 / 36 | 18 / 24 / 29 / 29 |
+
+Con la rotazione il «posto» è quello del primo round.
 
 - **Carte di partenza:** a 2 giocatori non bastano (55 / 45); a 3 rendono la partita quasi pari; a 4 esagerano un
   poco a favore degli ultimi.
@@ -66,8 +71,21 @@ Correzioni provate nella simulazione, col bot attuale:
   a favore dell'ultimo (32%), ma resta meglio di nessuna correzione. 2 PV per posto sono troppi, salvo forse a 2
   giocatori (46 / 54): lì la misura giusta sta fra 1 e 2 PV. Più si gioca bene, più compensazione serve (col bot
   senza difesa, a 2 giocatori 1 PV esagera già: 48 / 52), quindi la misura va confermata nelle partite vere.
-- **Non provata:** far cambiare il primo giocatore a ogni round (a 2 giocatori su 8 round, ognuno comincia 4 volte).
-  È la correzione più comune nei giochi di questo tipo, ma per provarla va cambiato il motore.
+- **Chi comincia ruota** (SPEC §5.5: il round r comincia dal giocatore r − 1, a 2 giocatori chi chiude un round
+  apre il successivo). Il risultato dipende molto dal numero di giocatori:
+  - **a 2 giocatori è la correzione migliore:** 51 / 49, meglio di 1 PV per posto (52 / 48). E vale allo stesso
+    modo comunque si giochi: col bot senza difesa dà ancora 51 / 49, mentre la compensazione giusta cambia con la
+    bravura dei giocatori. In più le partite si fanno più ricche (il vincitore passa da 22,0 a 24,7 PV, i turni a
+    vuoto scendono dal 9 al 6%): giocando due turni di fila si può preparare la Configurazione e colonizzare;
+  - **a 3 giocatori aiuta, ma meno della compensazione:** 38 / 34 / 28 contro 33 / 32 / 35. Il primo round, quello
+    in cui si colonizza di più, lo apre comunque il posto 1;
+  - **a 4 giocatori non basta:** 28 / 28 / 26 / 18. Con 5 round il posto 1 comincia due volte (round 1 e 5) e il
+    posto 4 una sola, e il posto 4 gioca per ultimo proprio nel primo e nell'ultimo round. Lo scarto fra i posti
+    scende da 15 a 10 punti, quanto con 1 PV per posto, che però sbaglia nell'altro senso (l'ultimo al 32%);
+  - **insieme alla compensazione** esagera a favore degli ultimi: meglio usarne una sola.
+
+  A 4 giocatori la correzione più equilibrata fra quelle provate resta dare k carte Storia al posto k (21 / 23 / 27 /
+  29, scarto 8 punti), che però nel sito non c'è.
 
 ## 2. Non fare regali: il cuore del gioco funziona
 
@@ -207,9 +225,9 @@ vittorie di chi le tiene.
 
 ## Proposte, in ordine
 
-1. **Ordine di turno:** provare dal vivo la compensazione in PV, 1 PV per ogni posto dopo il primo (a 2 giocatori
-   forse 2). Nel sito è già una variante, nelle opzioni avanzate; il regolamento la descrive come facoltativa. In alternativa, implementare e misurare il primo giocatore che
-   cambia a ogni round.
+1. **Ordine di turno:** provare dal vivo, a 2 giocatori, **chi comincia ruota**, e a 3 giocatori la **compensazione
+   di 1 PV per posto**. Entrambe sono già varianti nel sito (opzioni avanzate) e nel regolamento. A 4 giocatori
+   nessuna delle due basta: si può partire da una delle due, oppure provare le carte di partenza.
 2. **Carte:** ritoccare Colpo di stato ed Equilibrio politico; abbassare le soglie delle carte FINE PARTITA più
    difficili.
 3. **Armate:** decidere se la conquista deve contare di più; se sì, provare una delle tre correzioni del punto 3.
@@ -220,7 +238,7 @@ vittorie di chi le tiene.
 ## Come rifare l'analisi
 
 ```bash
-npm run bilanciamento                    # circa 15 minuti, riscrive analisi/risultati.md
+npm run bilanciamento                    # circa 20 minuti, riscrive analisi/risultati.md
 npm run bilanciamento -- --partite 300   # prova veloce
 ```
 

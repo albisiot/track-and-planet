@@ -1,7 +1,7 @@
 // Punteggio finale (SPEC §9, §10), presentato voce per voce.
 
 import { cardDef, planetDef } from './data';
-import { armateDi, controllore, forza, pianetiControllati, presente } from './rules';
+import { armateDi, controllore, forza, pianetiControllati, posizioneNelRound, presente } from './rules';
 import type { GameState, PlanetInPlay, TrackId } from './types';
 
 export interface Voce {
@@ -149,10 +149,11 @@ export function calcolaPunteggi(s: GameState): Risultato[] {
       posizione: 0,
     };
   });
-  // spareggio: più omini → più armate → chi gioca più tardi
+  // spareggio: più omini → più armate → chi gioca più tardi (nell'ultimo round, se chi comincia ruota)
+  const tardi = (g: number) => posizioneNelRound(s, g, s.roundTotali);
   const ordinati = res
     .slice()
-    .sort((a, b) => b.totale - a.totale || b.omini - a.omini || b.armate - a.armate || b.giocatore - a.giocatore);
+    .sort((a, b) => b.totale - a.totale || b.omini - a.omini || b.armate - a.armate || tardi(b.giocatore) - tardi(a.giocatore));
   ordinati.forEach((r, i) => (r.posizione = i + 1));
   return ordinati;
 }

@@ -65,6 +65,7 @@ export function createGame(cfg: GameConfig): GameState {
     mazzo: cfg.mazzo,
     finestraRivelazione: true,
     compensazione,
+    rotazione: cfg.rotazione ?? false,
     sceltaInSospeso: null,
     coda: [],
     comandi: 0,
@@ -80,6 +81,8 @@ export function createGame(cfg: GameConfig): GameState {
     `Nuova partita: ${n} giocatori, ${s.roundTotali} round, mazzo Storia ${cfg.mazzo} (${s.mazzoCarte.length} carte), seed ${cfg.seed}.`,
     'info',
   );
+  if (s.rotazione)
+    log(s, 'Variante: chi comincia ruota, a ogni round comincia il giocatore successivo.', 'info');
   if (compensazione > 0)
     log(
       s,

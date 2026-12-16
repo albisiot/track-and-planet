@@ -145,6 +145,7 @@ export function Game({ iniziale, livello, velocita, onVelocita, anteprima, onAnt
           <span className="muted">Livello {LIVELLI.find((l) => l.id === livello)?.nome.toLowerCase()}</span>
         )}
         {s.compensazione > 0 && <span className="muted">Compensazione +{s.compensazione} PV per posto</span>}
+        {s.rotazione && <span className="muted">Chi comincia ruota</span>}
         <span className="muted">Seed {s.seed}</span>
         <button
           className="link-btn"

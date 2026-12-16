@@ -1,12 +1,17 @@
-import { pianetiControllati, planetDef, type GameState } from '../engine';
+import { pianetiControllati, planetDef, posizioneNelRound, type GameState } from '../engine';
 import { ColorDot, Pezzo } from './Pieces';
 
 export function PlayerPanel({ s }: { s: GameState }) {
   return (
     <section className="panel" aria-label="Giocatori">
-      <h2 className="panel-title">Giocatori</h2>
+      <h2 className="panel-title">
+        Giocatori{s.rotazione && <span className="muted"> · nell'ordine di questo round</span>}
+      </h2>
       <ul className="players">
-        {s.giocatori.map((p) => {
+        {(s.rotazione
+          ? [...s.giocatori].sort((a, b) => posizioneNelRound(s, a.id) - posizioneNelRound(s, b.id))
+          : s.giocatori
+        ).map((p) => {
           const ctrl = pianetiControllati(s, p.id);
           const pv = ctrl.reduce((a, x) => a + planetDef(x.planetId).pv, 0);
           const diTurno = s.fase !== 'fine' && s.turnoDi === p.id;

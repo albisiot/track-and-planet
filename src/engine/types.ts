@@ -158,6 +158,8 @@ export interface GameState {
   finestraRivelazione: boolean;
   /** variante di compensazione per l'ordine di turno (§10.1): PV per posto dopo il primo, 0 = regole base */
   compensazione: number;
+  /** variante §5.5: chi comincia ruota a ogni round */
+  rotazione: boolean;
   sceltaInSospeso: Choice | null;
   coda: Task[];
   /** contatore dei comandi applicati: serve al bot per derivare la propria casualità */
@@ -183,4 +185,6 @@ export interface GameConfig {
   seed: number;
   /** variante facoltativa (§10.1): PV a fine partita per ogni posto dopo il primo; 0 o assente = regole base */
   compensazione?: number;
+  /** variante facoltativa (§5.5): a ogni round comincia il giocatore successivo */
+  rotazione?: boolean;
 }

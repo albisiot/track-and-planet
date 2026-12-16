@@ -190,6 +190,7 @@ export interface GameState {
   log: LogEntry[];
   seed: number;
   compensazione: number;              // variante §10.1: PV per posto dopo il primo, 0 = regole base
+  rotazione: boolean;                 // variante §5.5: chi comincia ruota a ogni round
 }
 ```
 
@@ -296,7 +297,8 @@ all'effetto originale, così la risoluzione resta una sola funzione per effetto.
 
 ### 5.2 Struttura del turno
 
-Ogni round, ogni giocatore esegue un turno completo nell'ordine fissato a inizio partita.
+Ogni round, ogni giocatore esegue un turno completo nell'ordine fissato a inizio partita (con la
+variante §5.5 cambia chi comincia).
 
 **Fase A — Movimento politico (2 movimenti).** Sposti un indicatore di 1 livello per due volte, anche
 su indicatori diversi; muovendo due volte lo stesso indicatore nella stessa direzione ottieni un
@@ -334,6 +336,21 @@ con più armate e quello con meno *fra i presenti su quel pianeta* non può supe
 > alzare il tetto.
 
 Le carte Storia possono infrangere questi vincoli **solo se lo dicono espressamente**.
+
+### 5.5 Variante facoltativa: chi comincia ruota
+
+Con la variante attiva il round `r` comincia dal giocatore `(r − 1) mod n` (contando i posti da 0) e
+prosegue nell'ordine dei posti: a 3 giocatori il round 1 è 0-1-2, il 2 è 1-2-0, il 3 è 2-0-1. A 2
+giocatori chi chiude un round apre anche il successivo, quindi gioca due turni di fila.
+
+- Tutto ciò che dura «fino all'inizio del tuo prossimo turno» (Crisi di governo, Blocco navale) e il
+  divieto d'inversione restano legati al giocatore, non al round: se il proprietario gioca due turni di
+  fila, il blocco finisce subito.
+- **Spareggio** (§10): vince chi gioca più tardi **nell'ultimo round**.
+- La variante è indipendente dalla compensazione in PV (§10.1); di solito se ne usa una sola.
+- Nelle simulazioni (bot difficile): a 2 giocatori 51/49 (senza variante 57/43), a 3 38/34/28, a 4
+  28/28/26/18. A 2 giocatori è la correzione migliore, a 3 e 4 la compensazione funziona altrettanto o meglio.
+  La schermata iniziale consiglia la variante adatta al numero di giocatori (§12.2).
 
 ---
 
@@ -580,7 +597,7 @@ Al termine dell'ultimo round, per ciascun giocatore:
 5. **Carte FINE PARTITA in mano:** si rivelano e si risolvono secondo §9.
 
 **Spareggio**, in quest'ordine: più omini in gioco → più armate in gioco → **ultimo nell'ordine di
-turno** (chi gioca più tardi vince la parità).
+turno** (chi gioca più tardi vince la parità; con la variante §5.5, nell'ordine dell'ultimo round).
 
 Il risultato deve essere presentato con il dettaglio voce per voce, non solo il totale: serve
 all'autore per capire da dove arrivano i punti quando bilancia il gioco.
@@ -747,7 +764,9 @@ quella del print & play dell'autore: sobria, tipografica, niente gradienti né o
 **Preparazione.** Dimensione del mazzo (ridotto 26 di default / completo 46), numero di giocatori
 (2/3/4 con il conteggio dei round accanto), per ogni posto nome e tipo (umano / bot), livello dei bot
 (facile / normale di default / difficile, §11.6) e loro velocità. Nelle opzioni avanzate: la variante
-di compensazione (nessuna di default / +1 / +2 PV per posto, §10.1) e il seed.
+di compensazione (nessuna di default / +1 / +2 PV per posto, §10.1), la variante «chi comincia ruota»
+(§5.5, spenta di default) e il seed. Con la rotazione il pannello giocatori li elenca nell'ordine del
+round in corso.
 
 **Partita.** Tre colonne che collassano in verticale sotto i 760 px:
 

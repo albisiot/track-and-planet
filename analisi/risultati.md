@@ -41,7 +41,8 @@ vincerebbe 1/n delle partite.
 
 Quota di vittorie per posto. Senza vantaggi ogni posto vincerebbe 1/n delle partite. Lo spareggio premia chi gioca
 più tardi. Varianti provate: il giocatore al posto k (contando da 0) parte con k carte Storia; il primo giocatore
-muove un solo indicatore nel suo primo turno.
+muove un solo indicatore nel suo primo turno; chi comincia ruota a ogni round (SPEC §5.5: il posto è quello del
+primo round, e allo spareggio conta l'ordine dell'ultimo).
 
 |  | Partite | Atteso | 1º posto | 2º posto | 3º posto | 4º posto |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -49,12 +50,16 @@ muove un solo indicatore nel suo primo turno.
 | 2 giocatori, tutti senza difesa | 1000 | 50,0% | 53,9% (±3,1) | 46,1% (±3,1) | — | — |
 | 2 giocatori, il posto k parte con k carte | 2000 | 50,0% | 54,7% (±2,2) | 45,3% (±2,2) | — | — |
 | 2 giocatori, primo turno con 1 mossa | 2000 | 50,0% | 46,6% (±2,2) | 53,4% (±2,2) | — | — |
+| 2 giocatori, chi comincia ruota | 2000 | 50,0% | 51,2% (±2,2) | 48,8% (±2,2) | — | — |
+| 2 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 50,0% | 50,8% (±3,1) | 49,2% (±3,1) | — | — |
 | 2 giocatori, Mercato che si rinnova | 1000 | 50,0% | 69,3% (±2,9) | 30,7% (±2,9) | — | — |
 | 2 giocatori, mazzo completo | 1000 | 50,0% | 59,2% (±3,0) | 40,8% (±3,0) | — | — |
 | 3 giocatori | 2000 | 33,3% | 42,2% (±2,2) | 31,1% (±2,0) | 26,7% (±1,9) | — |
 | 3 giocatori, tutti senza difesa | 1000 | 33,3% | 36,8% (±3,0) | 34,3% (±2,9) | 28,9% (±2,8) | — |
 | 3 giocatori, il posto k parte con k carte | 2000 | 33,3% | 34,6% (±2,1) | 31,7% (±2,0) | 33,7% (±2,1) | — |
 | 3 giocatori, primo turno con 1 mossa | 2000 | 33,3% | 31,4% (±2,0) | 38,2% (±2,1) | 30,4% (±2,0) | — |
+| 3 giocatori, chi comincia ruota | 2000 | 33,3% | 37,7% (±2,1) | 34,1% (±2,1) | 28,2% (±2,0) | — |
+| 3 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 33,3% | 32,3% (±2,9) | 37,3% (±3,0) | 30,4% (±2,9) | — |
 | 3 giocatori, 7 round | 1000 | 33,3% | 40,7% (±3,0) | 31,3% (±2,9) | 28,0% (±2,8) | — |
 | 3 giocatori, Mercato che si rinnova | 1000 | 33,3% | 54,2% (±3,1) | 25,9% (±2,7) | 19,9% (±2,5) | — |
 | 3 giocatori, mazzo completo | 1000 | 33,3% | 45,2% (±3,1) | 30,0% (±2,8) | 24,8% (±2,7) | — |
@@ -62,6 +67,8 @@ muove un solo indicatore nel suo primo turno.
 | 4 giocatori, tutti senza difesa | 1000 | 25,0% | 29,2% (±2,8) | 24,8% (±2,7) | 24,9% (±2,7) | 21,1% (±2,5) |
 | 4 giocatori, il posto k parte con k carte | 2000 | 25,0% | 21,3% (±1,8) | 22,7% (±1,8) | 26,7% (±1,9) | 29,3% (±2,0) |
 | 4 giocatori, primo turno con 1 mossa | 2000 | 25,0% | 22,5% (±1,8) | 31,9% (±2,0) | 24,0% (±1,9) | 21,6% (±1,8) |
+| 4 giocatori, chi comincia ruota | 2000 | 25,0% | 28,2% (±2,0) | 27,8% (±2,0) | 25,9% (±1,9) | 18,0% (±1,7) |
+| 4 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 25,0% | 23,7% (±2,6) | 31,2% (±2,9) | 24,2% (±2,7) | 20,9% (±2,5) |
 | 4 giocatori, 6 round | 2000 | 25,0% | 32,4% (±2,1) | 26,0% (±1,9) | 21,8% (±1,8) | 19,8% (±1,7) |
 | 4 giocatori, Mercato che si rinnova | 1000 | 25,0% | 46,0% (±3,1) | 21,2% (±2,5) | 17,5% (±2,4) | 15,3% (±2,2) |
 | 4 giocatori, mazzo completo | 1000 | 25,0% | 35,0% (±3,0) | 23,3% (±2,6) | 22,8% (±2,6) | 18,9% (±2,4) |
@@ -120,12 +127,16 @@ Colonizzazioni medie in ciascun round:
 | 2 giocatori, tutti senza difesa | 1000 | 26,5 | 23,9 | 0,0% | 4,9% | 7,8 punti |
 | 2 giocatori, il posto k parte con k carte | 2000 | 22,4 | 19,9 | 0,1% | 8,0% | 9,4 punti |
 | 2 giocatori, primo turno con 1 mossa | 2000 | 21,8 | 19,3 | 0,0% | 8,7% | 6,8 punti |
+| 2 giocatori, chi comincia ruota | 2000 | 24,7 | 22,0 | 0,0% | 6,4% | 2,5 punti |
+| 2 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 26,8 | 24,1 | 0,0% | 4,7% | 1,6 punti |
 | 2 giocatori, Mercato che si rinnova | 1000 | 25,0 | 22,0 | 0,0% | 6,6% | 38,6 punti |
 | 2 giocatori, mazzo completo | 1000 | 22,0 | 19,6 | 0,1% | 8,3% | 18,4 punti |
 | 3 giocatori | 2000 | 18,1 | 14,5 | 0,1% | 12,8% | 15,5 punti |
 | 3 giocatori, tutti senza difesa | 1000 | 21,8 | 18,0 | 0,0% | 8,2% | 7,9 punti |
 | 3 giocatori, il posto k parte con k carte | 2000 | 19,4 | 15,8 | 0,1% | 11,2% | 2,9 punti |
 | 3 giocatori, primo turno con 1 mossa | 2000 | 18,0 | 14,4 | 0,0% | 12,6% | 7,8 punti |
+| 3 giocatori, chi comincia ruota | 2000 | 18,3 | 14,6 | 0,1% | 12,4% | 9,5 punti |
+| 3 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 21,5 | 17,7 | 0,0% | 8,5% | 6,9 punti |
 | 3 giocatori, 7 round | 1000 | 20,2 | 16,4 | 0,0% | 11,2% | 12,7 punti |
 | 3 giocatori, Mercato che si rinnova | 1000 | 20,2 | 16,3 | 0,0% | 10,7% | 34,3 punti |
 | 3 giocatori, mazzo completo | 1000 | 18,2 | 14,6 | 0,1% | 12,3% | 20,4 punti |
@@ -133,6 +144,8 @@ Colonizzazioni medie in ciascun round:
 | 4 giocatori, tutti senza difesa | 1000 | 18,7 | 14,5 | 0,0% | 12,8% | 8,1 punti |
 | 4 giocatori, il posto k parte con k carte | 2000 | 18,0 | 13,7 | 0,0% | 14,2% | 7,9 punti |
 | 4 giocatori, primo turno con 1 mossa | 2000 | 16,0 | 11,9 | 0,1% | 16,8% | 10,3 punti |
+| 4 giocatori, chi comincia ruota | 2000 | 16,2 | 11,9 | 0,0% | 16,4% | 10,2 punti |
+| 4 giocatori, tutti senza difesa, chi comincia ruota | 1000 | 18,9 | 14,7 | 0,0% | 11,9% | 10,3 punti |
 | 4 giocatori, 6 round | 2000 | 18,5 | 13,9 | 0,1% | 14,7% | 12,6 punti |
 | 4 giocatori, Mercato che si rinnova | 1000 | 17,4 | 12,8 | 0,0% | 15,1% | 30,7 punti |
 | 4 giocatori, mazzo completo | 1000 | 16,0 | 11,8 | 0,1% | 17,1% | 16,1 punti |
@@ -162,6 +175,15 @@ finale. Con «+1 PV per posto» a 4 giocatori il secondo prende 1 PV, il terzo 2
 | 4 giocatori, tutti senza difesa | nessuno | 29,2% (±2,8) | 24,8% (±2,7) | 24,9% (±2,7) | 21,1% (±2,5) | 8,1 punti |
 | 4 giocatori, tutti senza difesa | +1 PV per posto | 18,4% (±2,4) | 20,0% (±2,5) | 28,2% (±2,8) | 33,4% (±2,9) | 15,0 punti |
 | 4 giocatori, tutti senza difesa | +2 PV per posto | 10,3% (±1,9) | 16,0% (±2,3) | 30,1% (±2,8) | 43,6% (±3,1) | 33,3 punti |
+| 2 giocatori, chi comincia ruota | nessuno | 51,2% (±2,2) | 48,8% (±2,2) | — | — | 2,5 punti |
+| 2 giocatori, chi comincia ruota | +1 PV per posto | 45,8% (±2,2) | 54,2% (±2,2) | — | — | 8,4 punti |
+| 2 giocatori, chi comincia ruota | +2 PV per posto | 40,8% (±2,2) | 59,2% (±2,2) | — | — | 18,4 punti |
+| 3 giocatori, chi comincia ruota | nessuno | 37,7% (±2,1) | 34,1% (±2,1) | 28,2% (±2,0) | — | 9,5 punti |
+| 3 giocatori, chi comincia ruota | +1 PV per posto | 28,9% (±2,0) | 35,1% (±2,1) | 35,9% (±2,1) | — | 7,0 punti |
+| 3 giocatori, chi comincia ruota | +2 PV per posto | 21,1% (±1,8) | 34,1% (±2,1) | 44,9% (±2,2) | — | 23,8 punti |
+| 4 giocatori, chi comincia ruota | nessuno | 28,2% (±2,0) | 27,8% (±2,0) | 25,9% (±1,9) | 18,0% (±1,7) | 10,2 punti |
+| 4 giocatori, chi comincia ruota | +1 PV per posto | 18,2% (±1,7) | 23,8% (±1,9) | 29,0% (±2,0) | 29,0% (±2,0) | 10,8 punti |
+| 4 giocatori, chi comincia ruota | +2 PV per posto | 10,4% (±1,3) | 18,6% (±1,7) | 30,6% (±2,0) | 40,3% (±2,1) | 29,9 punti |
 
 ## Pianeti
 
@@ -286,4 +308,4 @@ Contano solo le carte ancora in mano a fine partita.
 | Fortezza orbitale | 1189 | 0,97 | 74% | 0,83 | −4,2 ** |
 | Impero minore | 979 | 0,78 | 39% | 0,90 | −2,2 |
 
-_36000 partite in 892 secondi._
+_45000 partite in 1577 secondi._

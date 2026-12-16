@@ -13,6 +13,26 @@ export function roundPerGiocatori(n: number): number {
   return n <= 2 ? 8 : n === 3 ? 6 : 5;
 }
 
+// ---------- ordine di turno (§5.2; variante §5.5) ----------
+
+/** Chi comincia il round `r`: sempre il giocatore 0, oppure, con la variante, ognuno a turno. */
+export function primoDelRound(s: GameState, r: number = s.round): number {
+  return s.rotazione ? (r - 1) % s.giocatori.length : 0;
+}
+
+/** Posizione di `g` nell'ordine del round `r`: 0 = comincia, n − 1 = gioca per ultimo. */
+export function posizioneNelRound(s: GameState, g: number, r: number = s.round): number {
+  const n = s.giocatori.length;
+  return (g - primoDelRound(s, r) + n) % n;
+}
+
+/** Chi gioca il turno dopo quello in corso (può essere lo stesso giocatore), oppure null se la partita finisce. */
+export function giocatoreDopo(s: GameState): number | null {
+  const next = (s.turnoDi + 1) % s.giocatori.length;
+  if (next !== primoDelRound(s)) return next;
+  return s.round >= s.roundTotali ? null : primoDelRound(s, s.round + 1);
+}
+
 // ---------- match (§7.2) ----------
 
 export const soddisfa = (r: Requirement, tracce: Tracciati): boolean => {

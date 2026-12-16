@@ -116,10 +116,19 @@ export function Rules() {
         turno.
       </p>
       <p>
-        <b>Variante facoltativa · compensazione.</b> Chi comincia è avvantaggiato. Per compensarlo, a fine partita ogni
-        giocatore prende 1 PV per ogni posto dopo il primo: il 2º +1, il 3º +2, il 4º +3 (a 2 giocatori si può provare
-        anche con 2 PV per posto).
+        <b>Varianti facoltative.</b> Chi comincia è avvantaggiato. Per compensarlo si può usare una di queste (nelle
+        partite simulate funziona meglio la prima in 3 giocatori, la seconda in 2):
       </p>
+      <ul>
+        <li>
+          <b>Compensazione:</b> a fine partita ogni giocatore prende 1 PV per ogni posto dopo il primo: il 2º +1, il 3º
+          +2, il 4º +3 (a 2 giocatori si può provare anche con 2 PV per posto).
+        </li>
+        <li>
+          <b>Chi comincia ruota:</b> a ogni round comincia il giocatore successivo a chi ha cominciato il round prima (a
+          2 giocatori chi chiude un round apre anche il successivo). Allo spareggio conta l'ordine dell'ultimo round.
+        </li>
+      </ul>
     </article>
   );
 }

@@ -22,8 +22,10 @@ import {
   canAddArmy,
   controllore,
   giocabile,
+  giocatoreDopo,
   mosseLegali,
   pianetiSchierabili,
+  primoDelRound,
   slotColonizzabili,
   trovaMossa,
 } from './rules';
@@ -64,7 +66,8 @@ export function carteRivelabili(s: GameState): string[] {
 export function startTurn(s: GameState): void {
   const g = s.turnoDi;
   const p = s.giocatori[g];
-  if (g === 0) log(s, `Round ${s.round} di ${s.roundTotali}`, 'round');
+  if (g === primoDelRound(s))
+    log(s, `Round ${s.round} di ${s.roundTotali}${s.rotazione ? `: comincia ${p.nome}` : ''}`, 'round');
 
   // scadono i blocchi di cui il giocatore di turno è proprietario
   const scaduti = s.bloccoTracciati.filter((b) => b.proprietario === g);
@@ -355,9 +358,10 @@ function runTask(s: GameState, t: Task): void {
 function fineTurno(s: GameState): void {
   const g = s.turnoDi;
   s.giocatori[g].mosseTurnoPrecedente = s.mosseQuestoTurno.slice();
+  const dopo = giocatoreDopo(s);
   const next = (g + 1) % s.giocatori.length;
-  if (next === 0) s.round += 1;
-  s.turnoDi = next;
+  if (next === primoDelRound(s)) s.round += 1;
+  s.turnoDi = dopo ?? next;
   if (s.round > s.roundTotali) {
     s.round = s.roundTotali;
     s.fase = 'fine';

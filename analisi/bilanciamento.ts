@@ -6,7 +6,8 @@
 //   npm run bilanciamento -- --partite 300   prova veloce
 //
 // Le partite usano seed fissi: con lo stesso numero di partite il risultato è identico.
-// Le varianti di regola si applicano qui, ritoccando lo stato fra un comando e l'altro: il motore non cambia.
+// Le varianti di regola si applicano qui, ritoccando lo stato fra un comando e l'altro, tranne quelle che il
+// motore offre già (chi comincia ruota, §5.5): quelle si passano a createGame.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,6 +24,7 @@ import {
   createGame,
   giocabile,
   mosseLegali,
+  primoDelRound,
   pianetiSchierabili,
   PLANETS,
   planetDef,
@@ -62,6 +64,8 @@ interface Config {
   prepara?: (s: GameState) => void;
   /** variante del Mercato: a fine round si scarta la tessera rimasta più a lungo */
   rinnovo?: boolean;
+  /** variante del motore (§5.5): a ogni round comincia il giocatore successivo */
+  rotazione?: boolean;
 }
 
 const tutti = (n: number, p: Politica) => () => Array.from({ length: n }, (): Politica => p);
@@ -102,6 +106,14 @@ CONFIG.push(
   { id: 'round3', nome: '3 giocatori, 7 round', n: 3, partite: MEZZO, mazzo: 'ridotto', round: 7 },
   { id: 'round4', nome: '4 giocatori, 6 round', n: 4, partite: N, mazzo: 'ridotto', round: 6 },
 );
+// in coda, così le configurazioni precedenti tengono i loro seed
+for (const n of [2, 3, 4]) {
+  const g = `${n} giocatori`;
+  CONFIG.push(
+    { id: `rot${n}`, nome: `${g}, chi comincia ruota`, n, partite: N, mazzo: 'ridotto', rotazione: true },
+    { id: `rotsd${n}`, nome: `${g}, tutti senza difesa, chi comincia ruota`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'senzaDifesa'), rotazione: true },
+  );
+}
 
 // ---------- giocatore casuale (termine di paragone per misurare quanto conta giocare bene) ----------
 
@@ -151,6 +163,8 @@ const base = (c: string) => cardDef(c).id;
 interface Esito {
   n: number;
   round: number;
+  /** chi comincia l'ultimo round: allo spareggio vince chi gioca più tardi in quel round */
+  primoUltimo: number;
   politiche: Politica[];
   totali: number[];
   /** per lo spareggio (§10): omini e armate in gioco */
@@ -174,7 +188,12 @@ interface Esito {
 
 function giocaPartita(cfg: Config, seed: number, politiche: Politica[]): Esito {
   const n = cfg.n;
-  let s = createGame({ giocatori: politiche.map((_, i) => ({ nome: `G${i + 1}`, bot: true })), mazzo: cfg.mazzo, seed });
+  let s = createGame({
+    giocatori: politiche.map((_, i) => ({ nome: `G${i + 1}`, bot: true })),
+    mazzo: cfg.mazzo,
+    seed,
+    rotazione: cfg.rotazione,
+  });
   if (cfg.round) s.roundTotali = cfg.round;
   cfg.prepara?.(s);
   s.log = [];
@@ -182,6 +201,7 @@ function giocaPartita(cfg: Config, seed: number, politiche: Politica[]): Esito {
   const e: Esito = {
     n,
     round: s.roundTotali,
+    primoUltimo: primoDelRound(s, s.roundTotali),
     politiche,
     totali: [],
     omini: [],
@@ -358,17 +378,17 @@ function vittoriePosto(id: string): number[] {
 }
 /**
  * Vincitore con un bonus di PV per posto, applicato a posteriori: i bot non guardano il punteggio quando decidono,
- * quindi le stesse partite valgono anche con il bonus. Spareggio come §10: omini, armate, poi chi gioca più tardi.
+ * quindi le stesse partite valgono anche con il bonus. Spareggio come §10: omini, armate, poi chi gioca più tardi
+ * nell'ultimo round.
  */
 function vincitoreConBonus(e: Esito, bonus: (posto: number) => number): number {
+  const tardi = (k: number) => (k - e.primoUltimo + e.n) % e.n;
   let best = 0;
   for (let k = 1; k < e.n; k++) {
-    const a = e.totali[k] + bonus(k);
-    const b = e.totali[best] + bonus(best);
-    const meglio =
-      a > b ||
-      (a === b && (e.omini[k] > e.omini[best] || (e.omini[k] === e.omini[best] && e.armate[k] >= e.armate[best])));
-    if (meglio) best = k;
+    const a = [e.totali[k] + bonus(k), e.omini[k], e.armate[k], tardi(k)];
+    const b = [e.totali[best] + bonus(best), e.omini[best], e.armate[best], tardi(best)];
+    const i = a.findIndex((x, j) => x !== b[j]);
+    if (i >= 0 && a[i] > b[i]) best = k;
   }
   return best;
 }
@@ -465,12 +485,13 @@ sez(
 
 // ordine di turno
 const VARIANTI_POSTO = (n: number) =>
-  [`base${n}`, `tsd${n}`, `carte${n}`, `mossa${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(Boolean);
+  [`base${n}`, `tsd${n}`, `carte${n}`, `mossa${n}`, `rot${n}`, `rotsd${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(Boolean);
 sez(
   'Ordine di turno',
   'Quota di vittorie per posto. Senza vantaggi ogni posto vincerebbe 1/n delle partite. Lo spareggio premia chi gioca',
   'più tardi. Varianti provate: il giocatore al posto k (contando da 0) parte con k carte Storia; il primo giocatore',
-  'muove un solo indicatore nel suo primo turno.',
+  'muove un solo indicatore nel suo primo turno; chi comincia ruota a ogni round (SPEC §5.5: il posto è quello del',
+  'primo round, e allo spareggio conta l\'ordine dell\'ultimo).',
   '',
   tabella(
     ['', 'Partite', 'Atteso', '1º posto', '2º posto', '3º posto', '4º posto'],
@@ -581,7 +602,7 @@ sez(
   '',
   tabella(
     ['', 'Bonus', '1º posto', '2º posto', '3º posto', '4º posto', 'Scarto fra i posti'],
-    [...BASE, ...perN('tsd')].flatMap((id) =>
+    [...BASE, ...perN('tsd'), ...perN('rot')].flatMap((id) =>
       BONUS.map((b) => {
         const es = E(id);
         const n = cfgDi(id).n;

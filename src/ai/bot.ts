@@ -13,10 +13,12 @@ import {
   controllore,
   forza,
   giocabile,
+  giocatoreDopo,
   mosseBase,
   mosseLegali,
   pianetiControllati,
   pianetiSchierabili,
+  posizioneNelRound,
   presente,
   slotColonizzabili,
   tracciatoBloccato,
@@ -122,7 +124,8 @@ const CAMPIONI = 32;
 function turniRimasti(s: GameState, g: number): { turni: number; conArmate: number } {
   let turni = 0;
   let conArmate = 0;
-  const questo = g > s.turnoDi || (g === s.turnoDi && s.fase === 'A');
+  const questo =
+    posizioneNelRound(s, g) > posizioneNelRound(s, s.turnoDi) || (g === s.turnoDi && s.fase === 'A');
   for (let r = questo ? s.round : s.round + 1; r <= s.roundTotali; r++) {
     turni++;
     if (r >= ROUND_ARMATE) conArmate++;
@@ -204,11 +207,10 @@ interface Ctx {
 const chiaveMossa = (t: TrackId, da: number, a: number) => `${t}:${da}>${a}`;
 
 function prossimoGiocatore(s: GameState, g: number): Prossimo | null {
-  const n = s.giocatori.length;
   if (g !== s.turnoDi) return null;
-  if (s.round === s.roundTotali && s.turnoDi === n - 1) return null; // ultimo turno della partita
-  const o = (g + 1) % n;
-  if (s.giocatori[o].riservaOmini <= 0) return null;
+  const o = giocatoreDopo(s);
+  // null: ultimo turno della partita; o === g: con la rotazione a 2 giocatori il bot gioca di nuovo
+  if (o === null || o === g || s.giocatori[o].riservaOmini <= 0) return null;
   return {
     vietate: new Set(s.giocatori[o].mosseTurnoPrecedente.map((m) => chiaveMossa(m.tracciato, m.a, m.da))),
     bloccati: new Set(s.bloccoTracciati.filter((b) => b.proprietario !== o).map((b) => b.tracciato)),

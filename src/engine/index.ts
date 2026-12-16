@@ -19,10 +19,13 @@ export {
   pianetiSchierabili,
   pianetiControllati,
   roundPerGiocatori,
+  primoDelRound,
+  posizioneNelRound,
+  giocatoreDopo,
   trovaMossa,
   LIMITE_MANO,
 } from './rules';
-export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO } from './setup';
+export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO, MAX_COMPENSAZIONE } from './setup';
 export {
   applyCommand,
   validateCommand,

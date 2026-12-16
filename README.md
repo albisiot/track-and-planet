@@ -14,8 +14,8 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 - si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
 - anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
-- variante facoltativa che compensa il vantaggio di chi comincia, nel sito e nel regolamento stampabile
-- [analisi di bilanciamento](analisi/): 36.000 partite simulate fra bot, con conclusioni e proposte
+- due varianti facoltative contro il vantaggio di chi comincia, nel sito e nel regolamento stampabile
+- [analisi di bilanciamento](analisi/): 45.000 partite simulate fra bot, con conclusioni e proposte
 
 ## Novità
 
@@ -38,6 +38,21 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
   - Nelle partite simulate +1 PV per posto rende la partita quasi pari a 2 giocatori (52 / 48) e a 3
     (33 / 32 / 35); a 4 favorisce un poco l'ultimo. A 2 giocatori si può provare anche +2.
   - Il regolamento, anche nel print & play, la descrive come variante facoltativa: si può provare anche dal vivo.
+- **Variante: chi comincia ruota.** Sempre nelle opzioni avanzate: a ogni round comincia il giocatore successivo
+  (a 2 giocatori chi chiude un round apre anche il successivo). Allo spareggio conta l'ordine dell'ultimo round.
+  Il diario dice chi comincia ogni round e il pannello giocatori li elenca nell'ordine del round in corso.
+- **Quale variante scegliere.** Le simulazioni (9.000 partite in più) le hanno messe a confronto:
+
+  | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto |
+  |---|---|---|---|
+  | 2 | 57 / 43 | **51 / 49** | 52 / 48 |
+  | 3 | 42 / 31 / 27 | 38 / 34 / 28 | **33 / 32 / 35** |
+  | 4 | 34 / 25 / 21 / 20 | 28 / 28 / 26 / 18 | 22 / 22 / 24 / 32 |
+
+  (vittorie per posto, in percentuale). A 2 giocatori conviene la rotazione, che funziona allo stesso modo con
+  giocatori bravi o meno e rende anche le partite più ricche; a 3 la compensazione; a 4 nessuna delle due basta del
+  tutto. La schermata iniziale dà il consiglio giusto per il numero di giocatori scelto. Dettagli in
+  [analisi/](analisi/README.md).
 
 **15 dicembre 2026, sera**
 
@@ -117,7 +132,7 @@ npm run dev      # sviluppo, su http://localhost:5173/track-and-planet/
 npm test         # test del motore, senza browser
 npm run build    # sito statico in dist/
 npm run print    # PDF print & play in print/out/ (serve Chrome o Edge installato)
-npm run bilanciamento   # 36.000 partite fra bot (circa 15 minuti), tabelle in analisi/risultati.md
+npm run bilanciamento   # 45.000 partite fra bot (circa 20 minuti), tabelle in analisi/risultati.md
 ```
 
 `npm run print -- --anteprime` salva anche un PNG per ogni foglio in `print/out/anteprime/`. Il generatore si
