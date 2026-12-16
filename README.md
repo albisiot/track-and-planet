@@ -26,6 +26,10 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 
   Nelle partite simulate a 2 giocatori il difficile batte il normale 7 volte su 10 e il normale batte il facile 8
   volte su 10. Durante la partita il livello scelto compare accanto al seed.
+- **Variante: compensazione per l'ordine di turno.** Chi comincia è avvantaggiato. Nelle opzioni avanzate puoi
+  dare a fine partita +1 o +2 PV per ogni posto dopo il primo (con +1: il 2º prende 1 PV, il 3º 2, il 4º 3). È
+  spenta se non la scegli; il regolamento la descrive come variante facoltativa, da provare anche dal vivo. Nelle
+  partite simulate +1 PV per posto rende la partita quasi pari a 2 e 3 giocatori.
 
 **15 dicembre 2026, sera**
 

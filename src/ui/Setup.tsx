@@ -24,6 +24,8 @@ export interface Preferenze {
   mazzo: 'ridotto' | 'completo';
   livello: LivelloBot;
   velocita: Velocita;
+  /** variante: PV a fine partita per ogni posto dopo il primo (0 = regole base) */
+  compensazione: number;
   /** mostra sotto le tessere con quali movimenti si fanno combaciare */
   anteprima: boolean;
 }
@@ -39,6 +41,7 @@ export const PREFERENZE_INIZIALI: Preferenze = {
   mazzo: 'ridotto',
   livello: 'normale',
   velocita: 'normale',
+  compensazione: 0,
   anteprima: true,
 };
 
@@ -63,11 +66,17 @@ export function Setup({
       giocatori: pref.posti.slice(0, pref.n).map((p, i) => ({ nome: p.nome.trim() || `Giocatore ${i + 1}`, bot: p.bot })),
       mazzo: pref.mazzo,
       seed: Number.isFinite(n) ? n : randomSeed(),
+      compensazione: pref.compensazione,
     };
     onStart(cfg, pref);
   };
 
   const umani = pref.posti.slice(0, pref.n).filter((p) => !p.bot).length;
+  const c = pref.compensazione;
+  const bonus = [2, 3, 4]
+    .filter((k) => k <= pref.n)
+    .map((k) => `il ${k}º +${(k - 1) * c}`)
+    .join(', ');
 
   return (
     <div className="setup">
@@ -199,8 +208,28 @@ export function Setup({
           </div>
         </fieldset>
 
-        <details className="field">
-          <summary>Opzioni avanzate</summary>
+        <details className="field" open={c > 0 || undefined}>
+          <summary>Opzioni avanzate{c > 0 ? ' · compensazione attiva' : ''}</summary>
+          <div className="sub-field">
+            <span className="sub-legend">Compensazione per l'ordine di turno</span>
+            <div className="seg seg-small">
+              {[0, 1, 2].map((k) => (
+                <button
+                  key={k}
+                  className={`seg-btn${c === k ? ' on' : ''}`}
+                  aria-pressed={c === k}
+                  onClick={() => setPref((p) => ({ ...p, compensazione: k }))}
+                >
+                  {k === 0 ? 'Nessuna' : `+${k} PV per posto`}
+                </button>
+              ))}
+            </div>
+            <p className="hint">
+              {c === 0
+                ? "Regole base. Chi comincia è avvantaggiato: nelle partite simulate a 2 giocatori il primo vince il 57% delle volte. La variante dà PV a fine partita a chi gioca dopo; la più equilibrata è +1 PV per posto (a 2 giocatori si può provare anche +2)."
+                : `Variante: a fine partita ${bonus} PV.`}
+            </p>
+          </div>
           <label className="seed-field">
             Seed (vuoto = casuale)
             <input inputMode="numeric" value={seed} onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))} placeholder="es. 12345" />

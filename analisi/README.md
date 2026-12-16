@@ -208,7 +208,7 @@ vittorie di chi le tiene.
 ## Proposte, in ordine
 
 1. **Ordine di turno:** provare dal vivo la compensazione in PV, 1 PV per ogni posto dopo il primo (a 2 giocatori
-   forse 2; nel sito basta aggiungerla al punteggio). In alternativa, implementare e misurare il primo giocatore che
+   forse 2). Nel sito è già una variante, nelle opzioni avanzate; il regolamento la descrive come facoltativa. In alternativa, implementare e misurare il primo giocatore che
    cambia a ogni round.
 2. **Carte:** ritoccare Colpo di stato ed Equilibrio politico; abbassare le soglie delle carte FINE PARTITA più
    difficili.

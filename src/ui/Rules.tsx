@@ -115,6 +115,11 @@ export function Rules() {
         <b>Spareggio:</b> più omini in gioco, poi più armate in gioco, poi vince chi gioca più tardi nell'ordine di
         turno.
       </p>
+      <p>
+        <b>Variante facoltativa · compensazione.</b> Chi comincia è avvantaggiato. Per compensarlo, a fine partita ogni
+        giocatore prende 1 PV per ogni posto dopo il primo: il 2º +1, il 3º +2, il 4º +3 (a 2 giocatori si può provare
+        anche con 2 PV per posto).
+      </p>
     </article>
   );
 }

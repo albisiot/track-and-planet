@@ -156,6 +156,8 @@ export interface GameState {
   mazzo: 'ridotto' | 'completo';
   /** vero all'inizio del turno, finché il giocatore non muove: è il momento della rivelazione (§5.3) */
   finestraRivelazione: boolean;
+  /** variante di compensazione per l'ordine di turno (§10.1): PV per posto dopo il primo, 0 = regole base */
+  compensazione: number;
   sceltaInSospeso: Choice | null;
   coda: Task[];
   /** contatore dei comandi applicati: serve al bot per derivare la propria casualità */
@@ -179,4 +181,6 @@ export interface GameConfig {
   giocatori: SeatConfig[];
   mazzo: 'ridotto' | 'completo';
   seed: number;
+  /** variante facoltativa (§10.1): PV a fine partita per ogni posto dopo il primo; 0 o assente = regole base */
+  compensazione?: number;
 }

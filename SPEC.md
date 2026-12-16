@@ -189,6 +189,7 @@ export interface GameState {
   sussidiAttivi: boolean;
   log: LogEntry[];
   seed: number;
+  compensazione: number;              // variante §10.1: PV per posto dopo il primo, 0 = regole base
 }
 ```
 
@@ -584,6 +585,18 @@ turno** (chi gioca più tardi vince la parità).
 Il risultato deve essere presentato con il dettaglio voce per voce, non solo il totale: serve
 all'autore per capire da dove arrivano i punti quando bilancia il gioco.
 
+### 10.1 Variante facoltativa: compensazione per l'ordine di turno
+
+Chi gioca per primo è avvantaggiato (analisi in `analisi/`). Con la variante attiva, a fine partita il
+giocatore al posto `k` dell'ordine di turno, contando da 0, prende `k × c` PV, dove `c` è la
+compensazione scelta prima della partita: con `c = 1` il 2º prende +1, il 3º +2, il 4º +3.
+
+- `c` è un intero da 0 a 3; 0 (il valore predefinito) sono le regole base. Il sito offre 0, 1 e 2.
+- Nel punteggio è una voce a parte, «Compensazione per l'ordine di turno», e conta nel totale prima
+  dello spareggio.
+- Nelle simulazioni `c = 1` rende la partita quasi pari a 2 giocatori (52/48) e a 3 (33/32/35); a 4
+  favorisce un poco l'ultimo (32%). A 2 giocatori `c = 2` dà 46/54.
+
 ---
 
 ## 11. L'avversario artificiale
@@ -733,7 +746,8 @@ quella del print & play dell'autore: sobria, tipografica, niente gradienti né o
 
 **Preparazione.** Dimensione del mazzo (ridotto 26 di default / completo 46), numero di giocatori
 (2/3/4 con il conteggio dei round accanto), per ogni posto nome e tipo (umano / bot), livello dei bot
-(facile / normale di default / difficile, §11.6) e loro velocità.
+(facile / normale di default / difficile, §11.6) e loro velocità. Nelle opzioni avanzate: la variante
+di compensazione (nessuna di default / +1 / +2 PV per posto, §10.1) e il seed.
 
 **Partita.** Tre colonne che collassano in verticale sotto i 760 px:
 

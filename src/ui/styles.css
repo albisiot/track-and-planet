@@ -370,6 +370,17 @@ summary:focus-visible {
   margin: 6px 0 0;
 }
 
+.sub-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.sub-field .hint {
+  margin: 0;
+}
+
 /* ---------- partita ---------- */
 
 .game {

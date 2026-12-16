@@ -132,6 +132,11 @@ export function calcolaPunteggi(s: GameState): Risultato[] {
     for (const c of p.mano.filter((c) => cardDef(c).tipo === 'fine')) {
       voci.push({ etichetta: cardDef(c).nome, pv: punteggioFine(s, g, c), nota: 'carta FINE PARTITA' });
     }
+    // variante §10.1: il giocatore al posto g (contando da 0) prende g × compensazione
+    const comp = s.compensazione ?? 0;
+    if (comp > 0 && g > 0) {
+      voci.push({ etichetta: "Compensazione per l'ordine di turno", pv: g * comp, nota: `${g + 1}º posto · ${g} × ${comp}` });
+    }
     const armate = s.inGioco.reduce((a, x) => a + armateDi(x, g), 0);
     return {
       giocatore: g,

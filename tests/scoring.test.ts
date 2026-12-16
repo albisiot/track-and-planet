@@ -102,3 +102,45 @@ describe('spareggio (§10)', () => {
     expect(r[0].nome).toBe('Bruno');
   });
 });
+
+describe('variante: compensazione per l’ordine di turno (§10.1)', () => {
+  const partita = (n: number, compensazione?: number) =>
+    createGame({
+      giocatori: Array.from({ length: n }, (_, i) => ({ nome: `G${i + 1}`, bot: true })),
+      mazzo: 'ridotto',
+      seed: 11,
+      compensazione,
+    });
+  const voce = (s: GameState, g: number) =>
+    calcolaPunteggi(s)
+      .find((r) => r.giocatore === g)!
+      .voci.find((v) => v.etichetta.startsWith('Compensazione'));
+
+  it('senza variante non c’è nessuna voce in più', () => {
+    const s = partita(4);
+    expect(s.compensazione).toBe(0);
+    for (const g of [0, 1, 2, 3]) expect(voce(s, g)).toBeUndefined();
+  });
+
+  it('il posto k prende k × compensazione PV, il primo niente', () => {
+    for (const c of [1, 2]) {
+      const s = partita(4, c);
+      expect(voce(s, 0)).toBeUndefined();
+      for (const g of [1, 2, 3]) expect(voce(s, g)?.pv).toBe(g * c);
+      const base = calcolaPunteggi(partita(4));
+      for (const r of calcolaPunteggi(s)) expect(r.totale).toBe(base.find((x) => x.giocatore === r.giocatore)!.totale + r.giocatore * c);
+    }
+  });
+
+  it('la compensazione entra nel totale prima dello spareggio', () => {
+    // a parità di tutto il resto vincerebbe comunque l'ultimo; con la variante il distacco cresce
+    const s = partita(2, 1);
+    const r = calcolaPunteggi(s);
+    expect(r[0].giocatore).toBe(1);
+    expect(r[0].totale - r[1].totale).toBe(1);
+  });
+
+  it('rifiuta valori fuori misura', () => {
+    for (const c of [-1, 1.5, 4]) expect(() => partita(2, c)).toThrow(/compensazione/);
+  });
+});

@@ -12,10 +12,15 @@ export const NOMI_COLORI = ['Arancio', 'Magenta', 'Giallo', 'Nero'] as const;
 export const DIMENSIONE_MAZZO_RIDOTTO = 26;
 export const OMINI_INIZIALI = 9;
 export const ARMATE_INIZIALI = 12;
+/** Compensazione massima per l'ordine di turno, in PV per posto (§10.1). */
+export const MAX_COMPENSAZIONE = 3;
 
 export function createGame(cfg: GameConfig): GameState {
   const n = cfg.giocatori.length;
   if (n < 2 || n > 4) throw new Error('Servono da 2 a 4 giocatori.');
+  const compensazione = cfg.compensazione ?? 0;
+  if (!Number.isInteger(compensazione) || compensazione < 0 || compensazione > MAX_COMPENSAZIONE)
+    throw new Error(`La compensazione va da 0 a ${MAX_COMPENSAZIONE} PV per posto.`);
 
   const giocatori: PlayerState[] = cfg.giocatori.map((g, i) => ({
     id: i,
@@ -59,6 +64,7 @@ export function createGame(cfg: GameConfig): GameState {
     rng: cfg.seed | 0,
     mazzo: cfg.mazzo,
     finestraRivelazione: true,
+    compensazione,
     sceltaInSospeso: null,
     coda: [],
     comandi: 0,
@@ -74,6 +80,12 @@ export function createGame(cfg: GameConfig): GameState {
     `Nuova partita: ${n} giocatori, ${s.roundTotali} round, mazzo Storia ${cfg.mazzo} (${s.mazzoCarte.length} carte), seed ${cfg.seed}.`,
     'info',
   );
+  if (compensazione > 0)
+    log(
+      s,
+      `Variante: a fine partita ogni giocatore prende ${compensazione} PV per ogni posto dopo il primo (compensazione per l'ordine di turno).`,
+      'info',
+    );
   startTurn(s);
   return s;
 }
