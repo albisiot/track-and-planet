@@ -1,4 +1,4 @@
-import { botCommand } from '../src/ai/bot';
+import { botCommand, type OpzioniBot } from '../src/ai/bot';
 import {
   applyCommand,
   armateDi,
@@ -24,11 +24,12 @@ export function giocaFinoAllaFine(
   s: GameState,
   dopo?: (s: GameState) => void,
   max = 4000,
+  opzioni: OpzioniBot = {},
 ): { stato: GameState; comandi: number } {
   let n = 0;
   while (s.fase !== 'fine') {
     if (++n > max) throw new Error(`La partita non termina dopo ${max} comandi (round ${s.round})`);
-    s = applyCommand(s, botCommand(s));
+    s = applyCommand(s, botCommand(s, opzioni));
     dopo?.(s);
   }
   return { stato: s, comandi: n };

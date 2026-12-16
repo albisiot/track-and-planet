@@ -6,7 +6,8 @@ Sei tracciati politici condivisi, un solo indicatore per ciascuno, comune a tutt
 chiede una certa Configurazione della galassia: quando gli indicatori la soddisfano, puoi colonizzarlo. Il guaio
 è che, muovendo gli indicatori verso ciò che serve a te, li muovi anche per gli avversari.
 
-- 2-4 giocatori, contro i bot o fra persone sullo stesso dispositivo (con la schermata «passa il dispositivo»)
+- 2-4 giocatori, contro i bot (facile, normale o difficile) o fra persone sullo stesso dispositivo (con la schermata
+  «passa il dispositivo»)
 - regolamento completo e catalogo di pianeti e carte dentro il sito
 - [print & play](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf): PDF A4 di 13
   pagine con regolamento, aiuti giocatore, plancia, 36 tessere, 46 carte e segnalini
@@ -15,6 +16,16 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
 
 ## Novità
+
+**16 dicembre 2026**
+
+- **Livello dei bot.** Prima di cominciare scegli quanto devono essere forti i bot:
+  - **Facile:** sbaglia spesso le mosse, per le prime partite;
+  - **Normale** (scelto all'inizio): gioca bene per sé, ma non bada ai pianeti che lascia a portata degli altri;
+  - **Difficile:** il bot completo, che quando colonizza ti sbarra la strada e sfrutta ogni carta.
+
+  Nelle partite simulate a 2 giocatori il difficile batte il normale 7 volte su 10 e il normale batte il facile 8
+  volte su 10. Durante la partita il livello scelto compare accanto al seed.
 
 **15 dicembre 2026, sera**
 

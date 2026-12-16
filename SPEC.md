@@ -619,7 +619,8 @@ valore(T) = miglioreAzione(T) + flessibilità(T) − regalo(T) − difesa(T) + r
   escluse quelle che il bot prende in questo turno. Conta **solo se il bot fa almeno un'azione** con `T`:
   quando non può prendere nulla non spreca il turno a fare ostruzione (fra bot che si bloccano a vicenda
   le partite si fermerebbero). Vale 0 se il successivo non ha omini o se dopo il bot la partita finisce
-- `rumore` = valore casuale in [0, 0.9), per evitare bot identici e prevedibili
+- `rumore` = valore casuale in [0, 0.9), per evitare bot identici e prevedibili; ai livelli facile e normale
+  è molto più grande (§11.6)
 
 ### 11.2 Fase A
 
@@ -692,6 +693,24 @@ migliore della §11.2) con l'effetto e senza, meno il costo; se la carta offre o
 
 Tutte le scelte del bot devono essere deterministiche a parità di seed.
 
+### 11.6 Livelli
+
+Il bot descritto qui sopra è il livello **difficile**. Gli altri due ne tolgono dei pezzi e aggiungono errore:
+alla valutazione di ogni Configurazione (§11.1) si somma un numero casuale fra 0 e un massimo, in PV.
+
+| Livello | Difesa | Obiettivi | Errore massimo |
+|---|---:|---|---:|
+| facile | 0 | no | 6 PV |
+| normale | 0 | sì | 3 PV |
+| difficile | 2 | sì | 0,09 PV |
+
+Nelle simulazioni (2 giocatori, 600 partite per coppia) il difficile batte il normale nel 72% delle partite, il
+normale batte il facile nell'81%, il difficile batte il facile nel 90%. Il facile batte comunque nel 98% delle
+partite un giocatore che muove a caso.
+
+Il livello vale per tutti i bot della partita e non cambia durante la partita: con lo stesso seed, lo stesso
+livello e le stesse scelte la partita si ripete identica.
+
 ---
 
 ## 12. Interfaccia
@@ -713,7 +732,8 @@ quella del print & play dell'autore: sobria, tipografica, niente gradienti né o
 ### 12.2 Schermate
 
 **Preparazione.** Dimensione del mazzo (ridotto 26 di default / completo 46), numero di giocatori
-(2/3/4 con il conteggio dei round accanto), e per ogni posto nome e tipo (umano / bot).
+(2/3/4 con il conteggio dei round accanto), per ogni posto nome e tipo (umano / bot), livello dei bot
+(facile / normale di default / difficile, §11.6) e loro velocità.
 
 **Partita.** Tre colonne che collassano in verticale sotto i 760 px:
 

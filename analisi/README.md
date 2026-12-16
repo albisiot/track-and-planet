@@ -4,12 +4,12 @@
 complete sono in [risultati.md](risultati.md); qui ci sono le conclusioni e le proposte. **Le regole non sono state
 toccate:** le varianti sono state provate solo nella simulazione.
 
-I numeri vengono dal bot attuale (15 dicembre 2026, sera), più forte di quello della prima analisi: guarda tutte
-le mosse del turno, quando colonizza evita di lasciare pianeti al giocatore successivo, decide quando rivelare
-ogni carta confrontando il turno con e senza la carta e, al limite di mano, scarta la carta che vale meno da qui
-a fine partita (SPEC §11). Non fa però piani oltre il proprio turno: i numeri dicono dove guardare, non danno
-verdetti. La prima analisi, fatta col bot precedente, è nella storia del
-repository (commit `2d042e6`); dove serve, qui sotto i due bot sono messi a confronto.
+I numeri vengono dal bot attuale (15 dicembre 2026, sera; nel sito è il livello Difficile), più forte di quello
+della prima analisi: guarda tutte le mosse del turno, quando colonizza evita di lasciare pianeti al giocatore
+successivo, decide quando rivelare ogni carta confrontando il turno con e senza la carta e, al limite di mano,
+scarta la carta che vale meno da qui a fine partita (SPEC §11). Non fa però piani oltre il proprio turno: i numeri
+dicono dove guardare, non danno verdetti. La prima analisi, fatta col bot precedente, è nella storia del repository
+(commit `2d042e6`); dove serve, qui sotto i due bot sono messi a confronto.
 
 ## In breve
 

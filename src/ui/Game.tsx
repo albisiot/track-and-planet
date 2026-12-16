@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { botCommand } from '../ai/bot';
+import { LIVELLI_BOT, botCommand, type LivelloBot } from '../ai/bot';
 import { applyCommand, attore, validateCommand, type Command, type GameState, type TrackId } from '../engine';
 import { ActionBar } from './ActionBar';
 import { anteprimaTurno } from './anteprima';
@@ -12,12 +12,14 @@ import { Market } from './Market';
 import { ColorDot } from './Pieces';
 import { PlayerPanel } from './PlayerPanel';
 import { Scoreboard } from './Scoreboard';
-import { VELOCITA_BOT, type Velocita } from './Setup';
+import { LIVELLI, VELOCITA_BOT, type Velocita } from './Setup';
 
 const RITARDO_BASE_MS = 650;
 
 interface Props {
   iniziale: GameState;
+  /** fisso per tutta la partita: cambiarlo a metà renderebbe la partita non più riproducibile dal seed */
+  livello: LivelloBot;
   velocita: Velocita;
   onVelocita: (v: Velocita) => void;
   anteprima: boolean;
@@ -26,7 +28,7 @@ interface Props {
   onRivincita: () => void;
 }
 
-export function Game({ iniziale, velocita, onVelocita, anteprima, onAnteprima, onNuova, onRivincita }: Props) {
+export function Game({ iniziale, livello, velocita, onVelocita, anteprima, onAnteprima, onNuova, onRivincita }: Props) {
   const [s, setS] = useState(iniziale);
   const [viewer, setViewer] = useState<number | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -63,13 +65,13 @@ export function Game({ iniziale, velocita, onVelocita, anteprima, onAnteprima, o
     const t = window.setTimeout(() => {
       try {
         setIndietro([]);
-        setS(applyCommand(s, botCommand(s)));
+        setS(applyCommand(s, botCommand(s, LIVELLI_BOT[livello])));
       } catch (e) {
         setErrore(`Errore del bot: ${(e as Error).message}`);
       }
     }, RITARDO_BASE_MS * molt);
     return () => window.clearTimeout(t);
-  }, [s, a, molt]);
+  }, [s, a, molt, livello]);
 
   const ok = (cmd: Command) => umanoAgisce && validateCommand(s, cmd) === null;
   const motivoMossa = (t: TrackId, dir: 1 | -1) => validateCommand(s, { tipo: 'muovi', tracciato: t, direzione: dir });
@@ -139,6 +141,9 @@ export function Game({ iniziale, velocita, onVelocita, anteprima, onAnteprima, o
           <input type="checkbox" checked={anteprima} onChange={(e) => onAnteprima(e.target.checked)} /> Anteprima delle
           mosse
         </label>
+        {s.giocatori.some((p) => p.bot) && (
+          <span className="muted">Livello {LIVELLI.find((l) => l.id === livello)?.nome.toLowerCase()}</span>
+        )}
         <span className="muted">Seed {s.seed}</span>
         <button
           className="link-btn"

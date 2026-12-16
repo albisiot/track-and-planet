@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { LivelloBot } from '../ai/bot';
 import { COLORI_GIOCATORI, DIMENSIONE_MAZZO_RIDOTTO, expandDeck, randomSeed, roundPerGiocatori, type GameConfig } from '../engine';
 import { ColorDot } from './Pieces';
 import { PRINT_AND_PLAY } from './printAndPlay';
@@ -11,10 +12,17 @@ export const VELOCITA_BOT = [
 ] as const;
 export type Velocita = (typeof VELOCITA_BOT)[number]['id'];
 
+export const LIVELLI: { id: LivelloBot; nome: string; sotto: string }[] = [
+  { id: 'facile', nome: 'Facile', sotto: 'per imparare' },
+  { id: 'normale', nome: 'Normale', sotto: 'gioca per sé' },
+  { id: 'difficile', nome: 'Difficile', sotto: 'ti sbarra la strada' },
+];
+
 export interface Preferenze {
   n: number;
   posti: { nome: string; bot: boolean }[];
   mazzo: 'ridotto' | 'completo';
+  livello: LivelloBot;
   velocita: Velocita;
   /** mostra sotto le tessere con quali movimenti si fanno combaciare */
   anteprima: boolean;
@@ -29,6 +37,7 @@ export const PREFERENZE_INIZIALI: Preferenze = {
     { nome: 'Lira', bot: true },
   ],
   mazzo: 'ridotto',
+  livello: 'normale',
   velocita: 'normale',
   anteprima: true,
 };
@@ -149,6 +158,29 @@ export function Setup({
             </button>
           </div>
           <p className="hint">In una partita si pescano 16-20 carte: il mazzo ridotto non diluisce le carte forti.</p>
+        </fieldset>
+
+        <fieldset className="field">
+          <legend>Livello dei bot</legend>
+          <div className="seg">
+            {LIVELLI.map((l) => (
+              <button
+                key={l.id}
+                className={`seg-btn${pref.livello === l.id ? ' on' : ''}`}
+                aria-pressed={pref.livello === l.id}
+                onClick={() => setPref((p) => ({ ...p, livello: l.id }))}
+              >
+                {l.nome} <span className="seg-sub">{l.sotto}</span>
+              </button>
+            ))}
+          </div>
+          <p className="hint">
+            {pref.livello === 'facile'
+              ? 'Sbaglia spesso le mosse e non bada alle sue carte FINE PARTITA: adatto alle prime partite.'
+              : pref.livello === 'normale'
+                ? 'Gioca bene per sé, ma non bada ai pianeti che lascia a portata degli altri.'
+                : 'Quando colonizza evita di lasciarti a portata un pianeta migliore, e sfrutta ogni carta.'}
+          </p>
         </fieldset>
 
         <fieldset className="field">

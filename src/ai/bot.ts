@@ -35,15 +35,25 @@ import {
   type TrackId,
 } from '../engine/types';
 
-/** Regolazioni del bot. Servono all'analisi (`analisi/`) per misurare quanto vale ogni idea. */
+/** Regolazioni del bot: danno i livelli di gioco e servono all'analisi (`analisi/`) per misurare ogni idea. */
 export interface OpzioniBot {
   /** Peso della difesa (§11.1): quanto conta non lasciare tessere al giocatore successivo. 0 la spegne. */
   difesa?: number;
   /** Se il bot tiene conto delle proprie carte FINE PARTITA quando sceglie pianeti e armate. */
   obiettivi?: boolean;
+  /** Errore casuale massimo nel valutare una Configurazione, in PV: più è alto, più il bot sbaglia. */
+  rumore?: number;
 }
 
-const PREDEFINITE: Required<OpzioniBot> = { difesa: 2, obiettivi: true };
+const PREDEFINITE: Required<OpzioniBot> = { difesa: 2, obiettivi: true, rumore: 0.09 };
+
+/** Livelli di gioco (SPEC §11.6). Il difficile è il bot completo, quello dell'analisi di bilanciamento. */
+export type LivelloBot = 'facile' | 'normale' | 'difficile';
+export const LIVELLI_BOT: Record<LivelloBot, OpzioniBot> = {
+  facile: { difesa: 0, obiettivi: false, rumore: 6 },
+  normale: { difesa: 0, rumore: 3 },
+  difficile: {},
+};
 
 /** 1 PV nella scala della valutazione (una tessera da `pv` vale `pv * 10 + 6`). */
 const PUNTO = 10;
@@ -333,7 +343,7 @@ function valuta(ctx: Ctx, T: Tracciati, k: number): { valore: number; prese: str
   const { azioni, flessibilita, regalo } = azioniCon(ctx, T);
   const { somma, prese } = migliori(ctx, azioni, k);
   const difesa = prese.length ? minaccia(ctx, T, prese) : 0;
-  const valore = somma + flessibilita - 0.5 * regalo - difesa + nextRandom(ctx.rng) * 0.9;
+  const valore = somma + flessibilita - 0.5 * regalo - difesa + nextRandom(ctx.rng) * ctx.opz.rumore * PUNTO;
   return { valore, prese };
 }
 
@@ -701,6 +711,7 @@ export function botCommand(s: GameState, opzioni: OpzioniBot = {}): Command {
   const opz: Required<OpzioniBot> = {
     difesa: opzioni.difesa ?? PREDEFINITE.difesa,
     obiettivi: opzioni.obiettivi ?? PREDEFINITE.obiettivi,
+    rumore: opzioni.rumore ?? PREDEFINITE.rumore,
   };
   const ctx = contesto(s, g, rng, opz);
   if (s.sceltaInSospeso) return { tipo: 'scegli', valore: sceltaBot(ctx, s.sceltaInSospeso) };

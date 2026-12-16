@@ -74,6 +74,7 @@ export function App() {
             <Game
               key={partita.id}
               iniziale={partita.stato}
+              livello={pref.livello}
               velocita={pref.velocita}
               onVelocita={(v: Velocita) => setPref((p) => ({ ...p, velocita: v }))}
               anteprima={pref.anteprima}

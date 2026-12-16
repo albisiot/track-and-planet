@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { botCommand } from '../src/ai/bot';
-import { applyCommand, controllore, planetDef, type GameState, type Tracciati } from '../src/engine';
-import { nuovaPartita } from './helpers';
+import { LIVELLI_BOT, botCommand, type OpzioniBot } from '../src/ai/bot';
+import { applyCommand, calcolaPunteggi, controllore, planetDef, type GameState, type Tracciati } from '../src/engine';
+import { giocaFinoAllaFine, nuovaPartita, violazioni } from './helpers';
 
 /** Partita a 2 al round 2, Mercato vuoto, niente pianeti né carte: ogni test aggiunge solo ciò che serve. */
 function scena(T: Partial<Tracciati> = {}): GameState {
@@ -202,5 +202,54 @@ describe('bot: gestione della mano', () => {
 
   it('non scarta Segreto di stato finché ha un turno per rivelarlo', () => {
     expect(scartata(limite(4, ['segreto', 'rivoluzione', 'elezioni', 'colpo']))).not.toBe('segreto');
+  });
+});
+
+describe('bot: livelli (§11.6)', () => {
+  it('il livello difficile è il bot completo', () => {
+    let s = nuovaPartita(3, 31);
+    for (let i = 0; i < 150 && s.fase !== 'fine'; i++) {
+      const cmd = botCommand(s);
+      expect(botCommand(s, LIVELLI_BOT.difficile)).toEqual(cmd);
+      s = applyCommand(s, cmd);
+    }
+  });
+
+  it('ogni livello gioca partite complete senza violare le regole', () => {
+    for (const livello of ['facile', 'normale'] as const)
+      for (const n of [2, 4]) {
+        const s0 = nuovaPartita(n, 500 + n);
+        const mazzo = s0.mazzoCarte.length;
+        const fondatori = new Map<string, number>();
+        const { stato } = giocaFinoAllaFine(
+          s0,
+          (s) => {
+            const v = violazioni(s, mazzo, fondatori);
+            if (v.length) throw new Error(`${livello}: ${v.join('; ')}`);
+          },
+          4000,
+          LIVELLI_BOT[livello],
+        );
+        expect(stato.fase).toBe('fine');
+      }
+  });
+
+  it('più alto il livello, più vince', () => {
+    const vinte = (forte: OpzioniBot, debole: OpzioniBot) => {
+      let v = 0;
+      for (let i = 0; i < 20; i++)
+        for (const posto of [0, 1]) {
+          let s = nuovaPartita(2, 900 + i);
+          while (s.fase !== 'fine') {
+            const g = s.sceltaInSospeso ? s.sceltaInSospeso.giocatore : s.turnoDi;
+            s = applyCommand(s, botCommand(s, g === posto ? forte : debole));
+          }
+          if (calcolaPunteggi(s)[0].giocatore === posto) v++;
+        }
+      return v;
+    };
+    // 40 partite per coppia: nelle simulazioni il più forte vince il 70-90%
+    expect(vinte(LIVELLI_BOT.difficile, LIVELLI_BOT.normale)).toBeGreaterThan(24);
+    expect(vinte(LIVELLI_BOT.normale, LIVELLI_BOT.facile)).toBeGreaterThan(24);
   });
 });
