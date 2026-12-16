@@ -14,26 +14,34 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 - si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
 - anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
+- variante facoltativa che compensa il vantaggio di chi comincia, nel sito e nel regolamento stampabile
+- [analisi di bilanciamento](analisi/): 36.000 partite simulate fra bot, con conclusioni e proposte
 
 ## Novità
 
 **16 dicembre 2026**
 
-- **Livello dei bot.** Prima di cominciare scegli quanto devono essere forti i bot:
+- **Livello dei bot.** Nella schermata iniziale scegli quanto devono essere forti i bot (vale per tutti i bot
+  della partita e resta lo stesso nella rivincita):
   - **Facile:** sbaglia spesso le mosse, per le prime partite;
   - **Normale** (scelto all'inizio): gioca bene per sé, ma non bada ai pianeti che lascia a portata degli altri;
   - **Difficile:** il bot completo, che quando colonizza ti sbarra la strada e sfrutta ogni carta.
 
   Nelle partite simulate a 2 giocatori il difficile batte il normale 7 volte su 10 e il normale batte il facile 8
-  volte su 10. Durante la partita il livello scelto compare accanto al seed.
-- **Variante: compensazione per l'ordine di turno.** Chi comincia è avvantaggiato. Nelle opzioni avanzate puoi
-  dare a fine partita +1 o +2 PV per ogni posto dopo il primo (con +1: il 2º prende 1 PV, il 3º 2, il 4º 3). È
-  spenta se non la scegli; il regolamento la descrive come variante facoltativa, da provare anche dal vivo. Nelle
-  partite simulate +1 PV per posto rende la partita quasi pari a 2 e 3 giocatori.
+  volte su 10. Il facile resta un avversario vero: contro chi muove a caso vince 98 volte su 100. Durante la
+  partita il livello scelto compare accanto al seed.
+- **Variante: compensazione per l'ordine di turno.** Chi comincia è avvantaggiato: a 2 giocatori, fra bot
+  difficili, il primo vince il 57% delle partite. Nelle opzioni avanzate puoi dare a fine partita +1 o +2 PV per
+  ogni posto dopo il primo (con +1: il 2º prende 1 PV, il 3º 2, il 4º 3).
+  - È spenta se non la scegli. Quando è attiva lo dicono il titolo delle opzioni avanzate, la barra della partita
+    e il diario, e in classifica è una voce a parte.
+  - Nelle partite simulate +1 PV per posto rende la partita quasi pari a 2 giocatori (52 / 48) e a 3
+    (33 / 32 / 35); a 4 favorisce un poco l'ultimo. A 2 giocatori si può provare anche +2.
+  - Il regolamento, anche nel print & play, la descrive come variante facoltativa: si può provare anche dal vivo.
 
 **15 dicembre 2026, sera**
 
-- **Bot più forte.**
+- **Bot più forte** (oggi è il livello Difficile).
   - Quando colonizza, sceglie i movimenti che non ti lasciano a portata un pianeta migliore. Quando invece non può
     prendere nulla, non perde il turno a sbarrarti la strada: così anche le partite fra soli bot restano vivaci.
   - Usa tutte le carte, comprese le cinque che prima non giocava mai (Trasferimento di truppe, Spionaggio,
@@ -43,8 +51,8 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
   - Gestisce meglio la mano: al limite di mano scarta la carta che vale meno da qui a fine partita. Prima
     sacrificava sempre una SUBITO (1 PV sicuro), anche per tenere una FINE PARTITA che non poteva più fare punti.
   - Contro il bot di prima vince l'86% delle partite a 2 giocatori, il 61% a 3 e il 46% a 4 (a parità di forza
-    sarebbero il 50, il 33 e il 25%). Con avversari più forti conta di più chi comincia: l'analisi di bilanciamento
-    propone come compensarlo.
+    sarebbero il 50, il 33 e il 25%). Con avversari più forti conta di più chi comincia: per compensarlo ora c'è
+    una variante (vedi sopra).
 - **Anteprima delle mosse.** Durante la Fase A ogni tessera del Mercato dice con quali movimenti di questo turno
   puoi colonizzarla (per esempio «Combacia con ▲ ECO ▼ DIP»), oppure che è fuori portata. Dal round 3 lo stesso
   vale per i pianeti in gioco dove potrai schierare. Al computer, passando il mouse su una freccia, le tessere che
@@ -77,7 +85,7 @@ Il [PDF](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-
 
 | Pagine | Contenuto |
 |---|---|
-| 1 | regolamento, con la spiegazione di come si legge una tessera |
+| 1 | regolamento, con la spiegazione di come si legge una tessera e la variante di compensazione |
 | 2 | due aiuti giocatore da ritagliare |
 | 3 | plancia, in orizzontale |
 | 4-6 | 36 tessere Pianeta (58 × 68 mm) |
@@ -109,7 +117,7 @@ npm run dev      # sviluppo, su http://localhost:5173/track-and-planet/
 npm test         # test del motore, senza browser
 npm run build    # sito statico in dist/
 npm run print    # PDF print & play in print/out/ (serve Chrome o Edge installato)
-npm run bilanciamento   # 36.000 partite fra bot, tabelle in analisi/risultati.md
+npm run bilanciamento   # 36.000 partite fra bot (circa 15 minuti), tabelle in analisi/risultati.md
 ```
 
 `npm run print -- --anteprime` salva anche un PNG per ogni foglio in `print/out/anteprime/`. Il generatore si
@@ -125,11 +133,12 @@ Ogni push su `main` fa girare i test, costruisce il sito, genera il PDF e pubbli
 ```
 data/            pianeti, carte, tracciati e simboli (unica definizione dei dati)
 src/engine/      motore: funzioni pure su uno stato serializzabile, senza React né DOM
-src/ai/bot.ts    avversario artificiale, usa solo informazioni pubbliche
+src/ai/bot.ts    avversario artificiale a tre livelli, usa solo informazioni pubbliche
 src/ui/          interfaccia React (una colonna su telefono, tre sul computer); anteprima.ts calcola l'anteprima
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 analisi/         analisi di bilanciamento: partite simulate fra bot, risultati e conclusioni
-tests/           regole, 28 carte SUBITO, punteggio, bot, 12 partite complete fra bot, determinismo, anteprima
+tests/           regole, 28 carte SUBITO, punteggio e variante, bot e livelli, 12 partite complete fra bot,
+                 determinismo, anteprima
 ```
 
 Il motore espone un'API a comandi (`applyCommand(stato, comando)`) e rifiuta le mosse illegali senza toccare lo
