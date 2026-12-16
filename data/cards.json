@@ -196,6 +196,202 @@
   "copie": 1
  },
  {
+  "id": "radicale",
+  "tipo": "subito",
+  "nome": "Radicalizzazione",
+  "testo": "Porta 1 indicatore al livello 1 o al livello 5, se è a non più di 2 livelli di distanza (non è una mossa).",
+  "copie": 1
+ },
+ {
+  "id": "rimpasto",
+  "tipo": "subito",
+  "nome": "Rimpasto",
+  "testo": "Alza di 1 livello un indicatore e abbassa di 1 livello un altro indicatore (non sono mosse).",
+  "copie": 1
+ },
+ {
+  "id": "polarizzazione",
+  "tipo": "subito",
+  "nome": "Polarizzazione",
+  "testo": "Scegli 1 o 2 indicatori a livello 2 o 4 e portali all'estremo più vicino (non sono mosse).",
+  "copie": 1
+ },
+ {
+  "id": "ribaltone",
+  "tipo": "subito",
+  "nome": "Ribaltone",
+  "testo": "Capovolgi 1 indicatore: il livello 1 diventa 5, il 2 diventa 4, e viceversa (non è una mossa).",
+  "copie": 1
+ },
+ {
+  "id": "lobby",
+  "tipo": "subito",
+  "nome": "Lobby",
+  "testo": "Scegli un tracciato e una direzione: fino all'inizio del tuo prossimo turno il suo indicatore può muoversi solo in quella direzione.",
+  "copie": 1
+ },
+ {
+  "id": "prelazione",
+  "tipo": "subito",
+  "nome": "Prelazione",
+  "testo": "Colonizza subito una tessera del Mercato che combacia con la Configurazione. Non conta come azione di plancia.",
+  "copie": 1
+ },
+ {
+  "id": "investimenti",
+  "tipo": "subito",
+  "nome": "Investimenti",
+  "testo": "Se in questo turno colonizzi un Pianeta, pesca 2 carte.",
+  "copie": 1
+ },
+ {
+  "id": "accademia",
+  "tipo": "subito",
+  "nome": "Accademia delle scienze",
+  "testo": "In questo turno hai 1 movimento politico in più per ogni Pianeta con un requisito SCI che controlli (al massimo 2).",
+  "copie": 1
+ },
+ {
+  "id": "leva",
+  "tipo": "subito",
+  "nome": "Leva di massa",
+  "testo": "Piazza 1 tua armata su ogni Pianeta che hai fondato e su cui non hai armate (al massimo 3), ignorando la Configurazione.",
+  "copie": 1
+ },
+ {
+  "id": "caserme",
+  "tipo": "subito",
+  "nome": "Caserme",
+  "testo": "Piazza 1 tua armata per ogni Pianeta con un requisito MIL che controlli (al massimo 2), su Pianeti dove sei presente, ignorando la Configurazione.",
+  "copie": 1
+ },
+ {
+  "id": "sbarco",
+  "tipo": "subito",
+  "nome": "Sbarco",
+  "testo": "Piazza 2 tue armate su un Pianeta in gioco dove non sei presente, ignorando la Configurazione.",
+  "copie": 1
+ },
+ {
+  "id": "resistenza",
+  "tipo": "subito",
+  "nome": "Resistenza",
+  "testo": "Scegli un Pianeta che hai fondato: ogni avversario che vi ha armate ne rimette 1 nella sua riserva.",
+  "copie": 1
+ },
+ {
+  "id": "assedio",
+  "tipo": "subito",
+  "nome": "Assedio",
+  "testo": "Scegli un Pianeta in gioco: fino all'inizio del tuo prossimo turno nessuno può piazzarvi armate.",
+  "copie": 1
+ },
+ {
+  "id": "carestia",
+  "tipo": "subito",
+  "nome": "Carestia",
+  "testo": "Ogni avversario con almeno 2 carte in mano ne scarta 1 a caso.",
+  "copie": 1
+ },
+ {
+  "id": "censura",
+  "tipo": "subito",
+  "nome": "Censura",
+  "testo": "Fino all'inizio del tuo prossimo turno nessun avversario può rivelare carte.",
+  "copie": 1
+ },
+ {
+  "id": "mercatonero",
+  "tipo": "subito",
+  "nome": "Mercato nero",
+  "testo": "Pesca 2 carte, poi scarta 1 carta a tua scelta dalla mano.",
+  "copie": 1
+ },
+ {
+  "id": "archivi",
+  "tipo": "subito",
+  "nome": "Archivi imperiali",
+  "testo": "Guarda gli scarti del mazzo Storia e riprendi in mano 1 carta a tua scelta.",
+  "copie": 1
+ },
+ {
+  "id": "profonda",
+  "tipo": "subito",
+  "nome": "Esplorazione profonda",
+  "testo": "La tessera del Mercato che vale meno va negli scarti; al suo posto entra la prima tessera da 4-5 PV del mazzo Pianeti.",
+  "copie": 1
+ },
+ {
+  "id": "tributo",
+  "tipo": "subito",
+  "nome": "Tributo",
+  "testo": "Ogni avversario che controlla più Pianeti di te ti dà 1 carta a caso dalla sua mano.",
+  "copie": 1
+ },
+ {
+  "id": "furto",
+  "tipo": "subito",
+  "nome": "Furto di segreti",
+  "testo": "Prendi 1 carta a caso dalla mano di un avversario a tua scelta.",
+  "copie": 1
+ },
+ {
+  "id": "amnistia",
+  "tipo": "subito",
+  "nome": "Amnistia",
+  "testo": "Finiscono subito tutti gli effetti in corso: blocchi dei tracciati, Blocco navale, Lobby, Assedio, Censura, Concessione esclusiva, Embargo, Mozione di sfiducia e Ostruzionismo.",
+  "copie": 1
+ },
+ {
+  "id": "sfiducia",
+  "tipo": "subito",
+  "nome": "Mozione di sfiducia",
+  "testo": "Un avversario a tua scelta non può fare azioni di plancia nel suo prossimo turno.",
+  "copie": 1
+ },
+ {
+  "id": "ostruzionismo",
+  "tipo": "subito",
+  "nome": "Ostruzionismo",
+  "testo": "Il giocatore che gioca dopo di te ha 1 solo movimento politico nel suo prossimo turno.",
+  "copie": 1
+ },
+ {
+  "id": "terraformazione",
+  "tipo": "subito",
+  "nome": "Terraformazione",
+  "testo": "Metti questa carta sotto un Pianeta che controlli: a fine partita quel Pianeta vale 2 PV in più per chi lo controlla.",
+  "copie": 1
+ },
+ {
+  "id": "borsa",
+  "tipo": "subito",
+  "nome": "Borsa galattica",
+  "testo": "Pesca 1 carta per ogni Pianeta con un requisito ECO che controlli (al massimo 2).",
+  "copie": 1
+ },
+ {
+  "id": "veto",
+  "tipo": "subito",
+  "nome": "Veto",
+  "testo": "Per ogni Pianeta con un requisito DIP che controlli (al massimo 2) scegli un tracciato: nessuno può muoverne l'indicatore fino all'inizio del tuo prossimo turno.",
+  "copie": 1
+ },
+ {
+  "id": "mecenatismo",
+  "tipo": "subito",
+  "nome": "Mecenatismo",
+  "testo": "Gioca questa carta scoperta davanti a te: a fine partita vale 1 PV per ogni Pianeta con un requisito CUL che controlli (al massimo 3). Non conta nel limite di mano.",
+  "copie": 1
+ },
+ {
+  "id": "esclusiva",
+  "tipo": "subito",
+  "nome": "Concessione esclusiva",
+  "testo": "Scegli una tessera del Mercato: fino all'inizio del tuo prossimo turno nessun avversario può colonizzarla.",
+  "copie": 1
+ },
+ {
   "id": "egemonia",
   "tipo": "fine",
   "nome": "Egemonia militare",
@@ -319,6 +515,132 @@
   "tipo": "fine",
   "nome": "Egemonia totale",
   "testo": "+4 PV se controlli almeno 4 Pianeti.",
+  "copie": 1
+ },
+ {
+  "id": "collezione",
+  "tipo": "fine",
+  "nome": "Collezionista",
+  "testo": "+3 PV se controlli almeno 1 Pianeta minore, 1 medio e 1 maggiore.",
+  "copie": 1
+ },
+ {
+  "id": "media",
+  "tipo": "fine",
+  "nome": "Ceto medio",
+  "testo": "+2 PV se controlli almeno 2 Pianeti medi (3 PV).",
+  "copie": 1
+ },
+ {
+  "id": "tesoro",
+  "tipo": "fine",
+  "nome": "Tesoro galattico",
+  "testo": "+3 PV se i Pianeti che controlli valgono in tutto almeno 10 PV.",
+  "copie": 1
+ },
+ {
+  "id": "dominio",
+  "tipo": "fine",
+  "nome": "Dominio assoluto",
+  "testo": "+3 PV se controlli più Pianeti di ogni avversario.",
+  "copie": 1
+ },
+ {
+  "id": "rincorsa",
+  "tipo": "fine",
+  "nome": "Rincorsa",
+  "testo": "+1 PV per ogni avversario che ha più omini in gioco di te (al massimo 2).",
+  "copie": 1
+ },
+ {
+  "id": "guarnigione",
+  "tipo": "fine",
+  "nome": "Guarnigione",
+  "testo": "+2 PV se controlli almeno 2 Pianeti e hai almeno 1 armata su ciascuno.",
+  "copie": 1
+ },
+ {
+  "id": "invasore",
+  "tipo": "fine",
+  "nome": "Invasore",
+  "testo": "+2 PV per ogni Pianeta che controlli senza esserne il fondatore.",
+  "copie": 1
+ },
+ {
+  "id": "esercito",
+  "tipo": "fine",
+  "nome": "Esercito permanente",
+  "testo": "+2 PV se hai armate su almeno 3 Pianeti diversi.",
+  "copie": 1
+ },
+ {
+  "id": "arsenale",
+  "tipo": "fine",
+  "nome": "Arsenale",
+  "testo": "+3 PV se hai più armate in riserva di ogni avversario.",
+  "copie": 1
+ },
+ {
+  "id": "pace",
+  "tipo": "fine",
+  "nome": "Pace armata",
+  "testo": "+2 PV se controlli 2 Pianeti diversi: uno con un requisito MIL e uno con un requisito DIP.",
+  "copie": 1
+ },
+ {
+  "id": "progresso",
+  "tipo": "fine",
+  "nome": "Progresso sostenibile",
+  "testo": "+2 PV se controlli 2 Pianeti diversi: uno con un requisito SCI e uno con un requisito NAT.",
+  "copie": 1
+ },
+ {
+  "id": "eta",
+  "tipo": "fine",
+  "nome": "Età dell'oro",
+  "testo": "+2 PV se controlli 2 Pianeti diversi: uno con un requisito ECO e uno con un requisito CUL.",
+  "copie": 1
+ },
+ {
+  "id": "moderati",
+  "tipo": "fine",
+  "nome": "Moderazione",
+  "testo": "+2 PV se controlli almeno 3 Pianeti con un requisito «= 3».",
+  "copie": 1
+ },
+ {
+  "id": "liberi",
+  "tipo": "fine",
+  "nome": "Libero pensiero",
+  "testo": "+2 PV se controlli almeno 2 Pianeti con un requisito «≥» o «≤».",
+  "copie": 1
+ },
+ {
+  "id": "infiltrati",
+  "tipo": "fine",
+  "nome": "Infiltrati",
+  "testo": "+2 PV se hai armate su almeno 2 Pianeti fondati da avversari.",
+  "copie": 1
+ },
+ {
+  "id": "biblioteca",
+  "tipo": "fine",
+  "nome": "Biblioteca galattica",
+  "testo": "+1 PV per ogni altra carta FINE PARTITA che hai in mano.",
+  "copie": 1
+ },
+ {
+  "id": "pulite",
+  "tipo": "fine",
+  "nome": "Mani pulite",
+  "testo": "+3 PV se non hai carte SUBITO in mano.",
+  "copie": 1
+ },
+ {
+  "id": "signore",
+  "tipo": "fine",
+  "nome": "Signore della guerra",
+  "testo": "+3 PV se hai più armate sui Pianeti di ogni avversario.",
   "copie": 1
  }
 ]

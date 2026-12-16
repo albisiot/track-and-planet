@@ -31,6 +31,7 @@ export function Board({ s, motivo, onMove, attivo, onSopra }: Props) {
         {TRACKS.map((t) => {
           const lvl = s.tracciati[t.id];
           const blocco = s.bloccoTracciati.find((b) => b.tracciato === t.id);
+          const lobby = s.lobby.find((l) => l.tracciato === t.id);
           const su = motivo(t.id, 1);
           const giu = motivo(t.id, -1);
           return (
@@ -40,8 +41,16 @@ export function Board({ s, motivo, onMove, attivo, onSopra }: Props) {
                 <span className="track-id">{t.id}</span>
                 <span className="track-name">{t.nome}</span>
                 {blocco && (
-                  <span className="lock" title={`Bloccato da Crisi di governo (${s.giocatori[blocco.proprietario].nome})`}>
+                  <span className="lock" title={`Bloccato fino al turno di ${s.giocatori[blocco.proprietario].nome}`}>
                     🔒
+                  </span>
+                )}
+                {lobby && (
+                  <span
+                    className="lock"
+                    title={`Lobby: solo ${lobby.direzione === 1 ? 'in su' : 'in giù'} fino al turno di ${s.giocatori[lobby.proprietario].nome}`}
+                  >
+                    {lobby.direzione === 1 ? '⬆' : '⬇'}
                   </span>
                 )}
               </div>

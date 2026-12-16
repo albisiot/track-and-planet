@@ -106,6 +106,22 @@ for (const n of [2, 3, 4]) {
     { id: `rotsd${n}`, nome: `${g}, tutti senza difesa, chi comincia ruota`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'senzaDifesa'), rotazione: true },
   );
 }
+// partite affollate (da 5 a 8 giocatori), sempre in coda
+for (const n of [5, 6, 7, 8]) {
+  const g = `${n} giocatori`;
+  CONFIG.push(
+    { id: `base${n}`, nome: g, n, partite: N, mazzo: 'ridotto' },
+    { id: `abil${n}`, nome: `${g}: 1 bot contro ${n - 1} casuali`, n, partite: MEZZO, mazzo: 'ridotto', politiche: unoContro(n, 'bot', 'casuale'), protagonista: 'bot' },
+    { id: `tsd${n}`, nome: `${g}, tutti senza difesa`, n, partite: MEZZO, mazzo: 'ridotto', politiche: tutti(n, 'senzaDifesa') },
+    { id: `carte${n}`, nome: `${g}, il posto k parte con k carte (al massimo 3)`, n, partite: N, mazzo: 'ridotto', carteDiPartenza: true },
+    { id: `rot${n}`, nome: `${g}, chi comincia ruota`, n, partite: N, mazzo: 'ridotto', rotazione: true },
+    { id: `comp${n}`, nome: `${g}, mazzo completo`, n, partite: MEZZO, mazzo: 'completo' },
+  );
+}
+/** numeri di giocatori provati, e il massimo (le tabelle per posto hanno una colonna per ciascuno) */
+const GIOCATORI = [...new Set(CONFIG.map((c) => c.n))].sort((a, b) => a - b);
+const MAX_N = Math.max(...GIOCATORI);
+const esiste = (id: string) => CONFIG.some((c) => c.id === id);
 
 // ---------- giocatore casuale (termine di paragone per misurare quanto conta giocare bene) ----------
 
@@ -402,9 +418,12 @@ const pvVincitore = (id: string) => E(id).map((e) => e.totali[e.vincitore]);
 
 const md: string[] = [];
 const sez = (titolo: string, ...righe: string[]) => md.push(`## ${titolo}`, '', ...righe, '');
-const BASE = ['base2', 'base3', 'base4'];
+const perN = (prefisso: string) => GIOCATORI.map((n) => `${prefisso}${n}`).filter(esiste);
+const BASE = perN('base');
 const tuttiBase = BASE.flatMap(E);
-const perN = (prefisso: string) => [2, 3, 4].map((n) => `${prefisso}${n}`);
+const posti = Array.from({ length: MAX_N }, (_, k) => `${k + 1}º posto`);
+/** una cella per posto, con «—» dove la partita ha meno giocatori */
+const cellePosto = (v: number[], partite: number) => Array.from({ length: MAX_N }, (_, k) => (k < v.length ? pctIc(v[k], partite) : '—'));
 
 md.push(
   '# Bilanciamento: risultati delle partite fra bot',
@@ -413,7 +432,8 @@ md.push(
   'stessi numeri). Le percentuali hanno accanto, fra parentesi, il margine di errore al 95%. Le conclusioni sono in',
   '[README.md](README.md).',
   '',
-  'Dove non è detto altro: tutti i posti sono il bot del gioco, mazzo ridotto, round secondo la regola (8 / 6 / 5).',
+  'Dove non è detto altro: tutti i posti sono il bot del gioco, mazzo ridotto, round secondo la regola (8 con 2 giocatori,',
+  '6 con 3, 5 con 4, 4 da 5 in su).',
   '',
 );
 
@@ -478,7 +498,7 @@ sez(
 
 // ordine di turno
 const VARIANTI_POSTO = (n: number) =>
-  [`base${n}`, `tsd${n}`, `carte${n}`, `mossa${n}`, `rot${n}`, `rotsd${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(Boolean);
+  [`base${n}`, `tsd${n}`, `carte${n}`, `mossa${n}`, `rot${n}`, `rotsd${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : '', `rinn${n}`, `comp${n}`].filter(esiste);
 sez(
   'Ordine di turno',
   'Quota di vittorie per posto. Senza vantaggi ogni posto vincerebbe 1/n delle partite. Lo spareggio premia chi gioca',
@@ -487,14 +507,11 @@ sez(
   'primo round, e allo spareggio conta l\'ordine dell\'ultimo).',
   '',
   tabella(
-    ['', 'Partite', 'Atteso', '1º posto', '2º posto', '3º posto', '4º posto'],
-    [2, 3, 4].flatMap((n) =>
-      VARIANTI_POSTO(n).map((id) => {
-        const v = vittoriePosto(id);
-        return [cfgDi(id).nome, E(id).length, pct(1 / n), ...Array.from({ length: 4 }, (_, k) => (k < n ? pctIc(v[k], E(id).length) : '—'))];
-      }),
+    ['', 'Partite', 'Atteso', ...posti],
+    GIOCATORI.flatMap((n) =>
+      VARIANTI_POSTO(n).map((id) => [cfgDi(id).nome, E(id).length, pct(1 / n), ...cellePosto(vittoriePosto(id), E(id).length)]),
     ),
-    'lrrrrrr',
+    'lrr' + 'r'.repeat(MAX_N),
   ),
 );
 
@@ -528,8 +545,8 @@ sez(
   '',
   tabella(
     ['', 'Colonizzazioni a partita', 'Turni a vuoto', 'Armate schierate a partita', 'Conquiste a partita', 'Pianeti passati di mano'],
-    [2, 3, 4]
-      .flatMap((n) => [`base${n}`, `tsd${n}`, `rinn${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : ''].filter(Boolean))
+    GIOCATORI
+      .flatMap((n) => [`base${n}`, `tsd${n}`, `rinn${n}`, n === 3 ? 'round3' : n === 4 ? 'round4' : ''].filter(esiste))
       .map((id) => {
         const es = E(id);
         const fine = es.flatMap((e) => e.aFine);
@@ -569,7 +586,7 @@ sez(
   '',
   tabella(
     ['', 'Partite', 'PV del vincitore', 'PV medi a giocatore', 'Partite povere', 'Turni a vuoto', 'Scarto fra i posti'],
-    [2, 3, 4].flatMap((n) =>
+    GIOCATORI.flatMap((n) =>
       VARIANTI_POSTO(n).map((id) => {
         const v = vittoriePosto(id);
         return [
@@ -594,7 +611,7 @@ sez(
   'finale. Con «+1 PV per posto» a 4 giocatori il secondo prende 1 PV, il terzo 2, il quarto 3.',
   '',
   tabella(
-    ['', 'Bonus', '1º posto', '2º posto', '3º posto', '4º posto', 'Scarto fra i posti'],
+    ['', 'Bonus', ...posti, 'Scarto fra i posti'],
     [...BASE, ...perN('tsd'), ...perN('rot')].flatMap((id) =>
       BONUS.map((b) => {
         const es = E(id);
@@ -603,12 +620,12 @@ sez(
         return [
           cfgDi(id).nome,
           b.nome,
-          ...Array.from({ length: 4 }, (_, k) => (k < n ? pctIc(v[k], es.length) : '—')),
+          ...cellePosto(v, es.length),
           `${num((Math.max(...v) - Math.min(...v)) * 100)} punti`,
         ];
       }),
     ),
-    'llrrrrr',
+    'll' + 'r'.repeat(MAX_N + 1),
   ),
 );
 
@@ -644,7 +661,7 @@ sez(
 
   sez(
     'Pianeti',
-    `Somma delle ${giocate} partite base (2, 3 e 4 giocatori). «Configurazioni valide»: quota delle 15.625 combinazioni`,
+    `Somma delle ${giocate} partite base (da ${GIOCATORI[0]} a ${MAX_N} giocatori). «Configurazioni valide»: quota delle 15.625 combinazioni`,
     'dei sei indicatori che soddisfano il pianeta (più è bassa, più è difficile). «Passi dal via»: spostamenti minimi',
     'di indicatore dalla posizione iniziale. «Colonizzato»: quota delle partite in cui, una volta comparso nel Mercato,',
     'qualcuno lo ha colonizzato. «Tenuto dal fondatore»: a fine partita lo controlla ancora chi lo ha colonizzato.',

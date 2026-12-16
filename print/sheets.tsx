@@ -11,6 +11,8 @@ import {
   TRACKS,
   cardDef,
   expandDeck,
+  MAX_GIOCATORI,
+  MIN_GIOCATORI,
   roundPerGiocatori,
   type Planet,
 } from '../src/engine';
@@ -23,6 +25,20 @@ export const CARTE_PER_FOGLIO = 9;
 const LIVELLI = [5, 4, 3, 2, 1] as const;
 const OMINI = 9;
 const ARMATE = 12;
+/** Colori di segnalini per foglio: con 8 colori i segnalini stanno su 2 pagine. */
+const COLORI_PER_FOGLIO = 4;
+
+/** I numeri di giocatori raggruppati per durata: 2 → 8 round, 3 → 6, 4 → 5, 5-8 → 4. */
+function fasceRound(): { etichetta: string; round: number }[] {
+  const out: { da: number; a: number; round: number }[] = [];
+  for (let n = MIN_GIOCATORI; n <= MAX_GIOCATORI; n++) {
+    const r = roundPerGiocatori(n);
+    const ultima = out[out.length - 1];
+    if (ultima && ultima.round === r) ultima.a = n;
+    else out.push({ da: n, a: n, round: r });
+  }
+  return out.map((f) => ({ etichetta: f.da === f.a ? `${f.da} giocatori` : `${f.da}-${f.a} giocatori`, round: f.round }));
+}
 const BIANCO = '#fffdf8';
 
 type Requisito = Planet['requisiti'][number];
@@ -190,7 +206,7 @@ function Materiali() {
         </li>
         <li>6 indicatori dei tracciati e 1 segnalino round</li>
         <li>
-          per ciascuno dei {COLORI_GIOCATORI.length} colori: {OMINI} omini e {ARMATE} armate
+          {COLORI_GIOCATORI.length} set di pezzi, uno per colore: {OMINI} omini e {ARMATE} armate ciascuno
         </li>
         <li>2 aiuti giocatore</li>
       </ul>
@@ -291,11 +307,11 @@ function Aiuto() {
           <h3>Fine partita</h3>
           <table className="a-round">
             <tbody>
-              {[2, 3, 4].map((n) => (
-                <tr key={n}>
-                  <td>{n} giocatori</td>
+              {fasceRound().map((f) => (
+                <tr key={f.etichetta}>
+                  <td>{f.etichetta}</td>
                   <td>
-                    <b>{roundPerGiocatori(n)}</b> round
+                    <b>{f.round}</b> round
                   </td>
                 </tr>
               ))}
@@ -330,7 +346,7 @@ function PaginaAiuti() {
 // ---------- pagina 3: plancia (A4 orizzontale, §13.3) ----------
 
 function Plancia() {
-  const roundMax = Math.max(...[2, 3, 4].map(roundPerGiocatori));
+  const roundMax = Math.max(...fasceRound().map((f) => f.round));
   return (
     <Foglio classe="plancia">
       <div className="p-tracciati">
@@ -360,7 +376,9 @@ function Plancia() {
           ))}
         </div>
         <p className="muted">
-          {[2, 3, 4].map((n) => `${n} giocatori: ${roundPerGiocatori(n)} round`).join(' · ')}
+          {fasceRound()
+            .map((f) => `${f.etichetta.replace(' ', '\u00a0')}:\u00a0${f.round}\u00a0round`)
+            .join(' · ')}
         </p>
         <h3>Il turno</h3>
         <ol className="p-turno">
@@ -430,16 +448,33 @@ function FogliCarte() {
   );
 }
 
-// ---------- pagina 13: segnalini (§13.4) ----------
+// ---------- ultime pagine: segnalini (§13.4) ----------
 
 function Segnalini() {
+  const fogli = aGruppi(
+    COLORI_GIOCATORI.map((c, i) => ({ c, i })),
+    COLORI_PER_FOGLIO,
+  );
   return (
-    <Foglio classe="segnalini" titolo="Segnalini">
-      <p className="muted">
-        Ritaglia i quadretti e incollali su cartoncino. Ogni giocatore prende {OMINI} omini e {ARMATE} armate del proprio
-        colore; i dischi sono gli indicatori dei tracciati.
-      </p>
-      {COLORI_GIOCATORI.map((c, i) => (
+    <>
+      {fogli.map((colori, f) => (
+        <FoglioSegnalini key={f} colori={colori} pagina={f + 1} di={fogli.length} />
+      ))}
+    </>
+  );
+}
+
+function FoglioSegnalini({ colori, pagina, di }: { colori: { c: string; i: number }[]; pagina: number; di: number }) {
+  const ultimo = pagina === di;
+  return (
+    <Foglio classe="segnalini" titolo={di > 1 ? `Segnalini ${pagina}/${di}` : 'Segnalini'}>
+      {pagina === 1 && (
+        <p className="muted">
+          Ritaglia i quadretti e incollali su cartoncino. Ogni giocatore prende {OMINI} omini e {ARMATE} armate del
+          proprio colore; i dischi sono gli indicatori dei tracciati.
+        </p>
+      )}
+      {colori.map(({ c, i }) => (
         <div key={c} className="s-colore">
           <h3>
             {NOMI_COLORI[i]} <span className="muted">· {OMINI} omini e {ARMATE} armate</span>
@@ -455,18 +490,22 @@ function Segnalini() {
           ))}
         </div>
       ))}
-      <h3>Indicatori dei tracciati e segnalino round</h3>
-      <div className="s-riga indicatori">
-        {TRACKS.map((t) => (
-          <span key={t.id} className="indicatore" style={colore(t.colore)}>
-            <TrackIcon id={t.id} color={BIANCO} />
-            <b>{t.id}</b>
-          </span>
-        ))}
-        <span className="indicatore round">
-          <b>ROUND</b>
-        </span>
-      </div>
+      {ultimo && (
+        <>
+          <h3>Indicatori dei tracciati e segnalino round</h3>
+          <div className="s-riga indicatori">
+            {TRACKS.map((t) => (
+              <span key={t.id} className="indicatore" style={colore(t.colore)}>
+                <TrackIcon id={t.id} color={BIANCO} />
+                <b>{t.id}</b>
+              </span>
+            ))}
+            <span className="indicatore round">
+              <b>ROUND</b>
+            </span>
+          </div>
+        </>
+      )}
     </Foglio>
   );
 }
@@ -490,11 +529,14 @@ export function DocumentoOrizzontale() {
   return <Plancia />;
 }
 
-/** Pagine attese, ricavate dai dati: con 36 pianeti e 46 carte sono 13 (SPEC §13.1). */
+/** Pagine attese, ricavate dai dati: regolamento e aiuti, tessere, carte, segnalini, più la plancia (SPEC §13.1). */
 export function pagineAttese(): { verticali: number; orizzontali: number } {
   return {
     verticali:
-      2 + Math.ceil(PLANETS.length / TESSERE_PER_FOGLIO) + Math.ceil(expandDeck().length / CARTE_PER_FOGLIO) + 1,
+      2 +
+      Math.ceil(PLANETS.length / TESSERE_PER_FOGLIO) +
+      Math.ceil(expandDeck().length / CARTE_PER_FOGLIO) +
+      Math.ceil(COLORI_GIOCATORI.length / COLORI_PER_FOGLIO),
     orizzontali: 1,
   };
 }

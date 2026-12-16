@@ -42,4 +42,4 @@ delle regole, allora il motore è pronto e si può disegnare sopra.
 - ogni carta SUBITO esercitata almeno una volta dai test
 - nessun pianeta duplicato, nessun giocatore con più di 2 armate su una tessera, nessuna violazione
   del divieto d'inversione fuori dalla carta Rivoluzione
-- il PDF di stampa si genera e ha 13 pagine
+- il PDF di stampa si genera e ha 22 pagine (lo stesso numero di `src/ui/pagineStampa.ts`)

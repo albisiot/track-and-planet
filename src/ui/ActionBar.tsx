@@ -2,6 +2,7 @@ import {
   attore,
   carteRivelabili,
   pianetiSchierabili,
+  planetDef,
   slotColonizzabili,
   trackDef,
   validateCommand,
@@ -80,6 +81,16 @@ export function ActionBar({ s, umano, onPassa, onAnnulla }: Props) {
     stato.push(`🔒 ${trackDef(b.tracciato).nome} bloccato fino al turno di ${s.giocatori[b.proprietario].nome}`);
   if (s.bloccoNavale && s.fase !== 'fine') stato.push(`⚓ Blocco navale fino al turno di ${s.giocatori[s.bloccoNavale.proprietario].nome}`);
   if (s.fase !== 'fine') {
+    const fino = (g: number) => `fino al turno di ${s.giocatori[g].nome}`;
+    for (const l of s.lobby)
+      stato.push(`${l.direzione === 1 ? '⬆' : '⬇'} Lobby: ${trackDef(l.tracciato).nome} solo ${l.direzione === 1 ? 'in su' : 'in giù'} ${fino(l.proprietario)}`);
+    for (const a of s.assedio) stato.push(`🛡 Assedio di ${planetDef(a.planetId).nome} ${fino(a.proprietario)}`);
+    for (const e of s.esclusiva)
+      stato.push(`📜 ${planetDef(e.planetId).nome} riservata a ${s.giocatori[e.proprietario].nome} ${fino(e.proprietario)}`);
+    if (s.censura) stato.push(`🤐 Censura: solo ${s.giocatori[s.censura.proprietario].nome} può rivelare carte, ${fino(s.censura.proprietario)}`);
+    if (s.sfiduciaAttiva) stato.push('Mozione di sfiducia: niente azioni di plancia');
+    if (s.ostruzionismoAttivo) stato.push('Ostruzionismo: 1 solo movimento');
+    if (s.investimentiAttivi) stato.push('Investimenti: colonizzando peschi 2 carte');
     if (s.azioniPlanciaMax > 1) stato.push(`Doppio mandato: ${s.azioniPlanciaMax} azioni`);
     if (s.corsaAlloSpazio) stato.push('Corsa allo spazio attiva');
     if (s.riformaInSospeso) stato.push('Riforma dopo la Fase B');

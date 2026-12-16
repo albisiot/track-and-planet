@@ -22,6 +22,7 @@ import {
   canAddArmy,
   controllore,
   giocabile,
+  riservataAdAltri,
   giocatoreDopo,
   mosseLegali,
   pianetiSchierabili,
@@ -51,9 +52,18 @@ export function puoRivelare(s: GameState): boolean {
     s.fase === 'A' &&
     !s.sceltaInSospeso &&
     s.finestraRivelazione &&
-    !s.giocatori[s.turnoDi].haRivelatoQuestoTurno
+    !s.giocatori[s.turnoDi].haRivelatoQuestoTurno &&
+    !censurato(s)
   );
 }
+
+/** Censura: il giocatore di turno non può rivelare carte. */
+export function censurato(s: GameState): boolean {
+  return !!s.censura && s.censura.proprietario !== s.turnoDi;
+}
+
+/** Carte SUBITO che restano scoperte davanti al giocatore invece di andare negli scarti. */
+export const SCOPERTE = new Set(['segreto', 'mecenatismo']);
 
 export function carteRivelabili(s: GameState): string[] {
   if (!puoRivelare(s)) return [];
@@ -79,6 +89,19 @@ export function startTurn(s: GameState): void {
     s.bloccoNavale = null;
     log(s, 'Termina il Blocco navale: in Fase B si può di nuovo schierare.');
   }
+  for (const l of s.lobby.filter((x) => x.proprietario === g))
+    log(s, `Termina la Lobby: il tracciato ${l.tracciato} può di nuovo muoversi nei due sensi.`);
+  s.lobby = s.lobby.filter((x) => x.proprietario !== g);
+  for (const a of s.assedio.filter((x) => x.proprietario === g))
+    log(s, `Termina l'Assedio di ${nomePianeta(a.planetId)}.`);
+  s.assedio = s.assedio.filter((x) => x.proprietario !== g);
+  for (const e of s.esclusiva.filter((x) => x.proprietario === g))
+    log(s, `Termina la Concessione esclusiva: ${nomePianeta(e.planetId)} è di nuovo colonizzabile da tutti.`);
+  s.esclusiva = s.esclusiva.filter((x) => x.proprietario !== g);
+  if (s.censura && s.censura.proprietario === g) {
+    s.censura = null;
+    log(s, 'Termina la Censura: tutti possono di nuovo rivelare carte.');
+  }
 
   // azzeramento dei contatori PRIMA della rivelazione (così Congiuntura e Doppio mandato non si perdono)
   s.mosseRimaste = 2;
@@ -88,17 +111,37 @@ export function startTurn(s: GameState): void {
   s.corsaAlloSpazio = false;
   s.riformaInSospeso = false;
   s.sussidiAttivi = false;
+  s.investimentiAttivi = false;
+  s.sfiduciaAttiva = false;
+  s.ostruzionismoAttivo = false;
   p.haRivelatoQuestoTurno = false;
   p.pescateQuestoTurno = [];
   s.fase = 'A';
   s.finestraRivelazione = true;
   log(s, `Turno di ${p.nome}.`, 'turno');
+  if (p.unaMossa) {
+    p.unaMossa = false;
+    s.ostruzionismoAttivo = true;
+    s.mosseRimaste = 1;
+    log(s, `Ostruzionismo: in questo turno ${p.nome} ha 1 solo movimento politico.`, 'avviso');
+  }
+  if (p.saltaAzioni) {
+    p.saltaAzioni = false;
+    s.sfiduciaAttiva = true;
+    s.azioniPlanciaMax = 0;
+    log(s, `Mozione di sfiducia: in questo turno ${p.nome} non può fare azioni di plancia.`, 'avviso');
+  }
+  if (censurato(s)) log(s, `Censura: ${p.nome} non può rivelare carte in questo turno.`, 'avviso');
 }
 
 function entraFaseB(s: GameState): void {
   s.fase = 'B';
   s.finestraRivelazione = false;
   const g = s.turnoDi;
+  if (s.azioniPlanciaUsate >= s.azioniPlanciaMax) {
+    log(s, 'Fase B: nessuna azione di plancia disponibile in questo turno.', 'fase');
+    return;
+  }
   const col = slotColonizzabili(s, g).length;
   const sch = pianetiSchierabili(s, g).length;
   log(
@@ -127,6 +170,7 @@ export function validateCommand(s: GameState, cmd: Command): string | null {
 
   switch (cmd.tipo) {
     case 'rivela': {
+      if (censurato(s)) return `Censura: fino al prossimo turno di ${s.giocatori[s.censura!.proprietario].nome} non puoi rivelare carte.`;
       if (!puoRivelare(s)) return 'Le carte si rivelano solo all’inizio del turno, una per turno.';
       if (!p.mano.includes(cmd.cartaId)) return 'La carta non è nella tua mano.';
       if (cardDef(cmd.cartaId).tipo !== 'subito') return 'Le carte FINE PARTITA non si giocano durante la partita.';
@@ -148,6 +192,7 @@ export function validateCommand(s: GameState, cmd: Command): string | null {
       if (!id) return 'Lo spazio del Mercato è vuoto.';
       if (!giocabile(planetDef(id), s.tracciati)) return 'La Configurazione non soddisfa i requisiti della tessera.';
       if (p.riservaOmini <= 0) return 'Non hai più omini.';
+      if (riservataAdAltri(s, g, id)) return 'Questa tessera è riservata a un altro giocatore (Concessione esclusiva).';
       return null;
     }
     case 'schiera': {
@@ -199,10 +244,11 @@ function esegui(s: GameState, cmd: Command): void {
       p.haRivelatoQuestoTurno = true;
       s.finestraRivelazione = false;
       const fx = cardFx(cmd.cartaId);
-      if (fx === 'segreto') p.scoperte.push(cmd.cartaId);
-      else s.scartiCarte.push(cmd.cartaId);
+      if (SCOPERTE.has(fx)) p.scoperte.push(cmd.cartaId);
+      // Terraformazione decide da sé dove finisce la carta (sotto un pianeta, oppure negli scarti)
+      else if (fx !== 'terraformazione') s.scartiCarte.push(cmd.cartaId);
       log(s, `${p.nome} rivela «${nomeCarta(cmd.cartaId)}»: ${cardDef(cmd.cartaId).testo}`, 'carta');
-      prepend(s, { k: 'fx', fx, g });
+      prepend(s, { k: 'fx', fx, g, carta: cmd.cartaId });
       return;
     }
     case 'coloniza': {
@@ -221,6 +267,11 @@ function esegui(s: GameState, cmd: Command): void {
         } else log(s, 'Corsa allo spazio non ha effetto: nessuna armata disponibile.', 'avviso');
       }
       riempiSlot(s, cmd.slotMercato);
+      if (s.investimentiAttivi) {
+        s.investimentiAttivi = false;
+        log(s, `Investimenti: ${p.nome} ha colonizzato e pesca 2 carte.`, 'azione');
+        prepend(s, { k: 'pesca', g, n: 2 });
+      }
       return;
     }
     case 'schiera': {
@@ -286,7 +337,7 @@ function runTask(s: GameState, t: Task): void {
     case 'fx': {
       const f = FX[t.fx];
       if (!f) throw new Error(`Effetto sconosciuto: ${t.fx}`);
-      f(s, t.g);
+      f(s, t.g, t.carta);
       return;
     }
     case 'pesca': {
@@ -393,7 +444,10 @@ const TURN_HANDLERS: Record<string, Handler> = {
     applicaMossa(s, m, 'riforma');
     log(s, `Riforma: ${nome(s, c.giocatore)} muove ${descriviMossa(m)}.`, 'azione');
     const g = c.giocatore;
-    if (slotColonizzabili(s, g).length || pianetiSchierabili(s, g).length) {
+    if (s.sfiduciaAttiva) {
+      log(s, 'Riforma: la Mozione di sfiducia vieta le azioni di plancia in questo turno.');
+      prepend(s, { k: 'faseC' });
+    } else if (slotColonizzabili(s, g).length || pianetiSchierabili(s, g).length) {
       s.azioniPlanciaMax += 1;
       s.fase = 'B';
       log(s, 'Riforma apre un match: torna la Fase B con un’azione di plancia in più.', 'fase');

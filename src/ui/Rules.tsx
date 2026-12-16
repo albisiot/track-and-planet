@@ -1,4 +1,4 @@
-import { CARDS, PLANETS, TRACKS, roundPerGiocatori } from '../engine';
+import { CARDS, MAX_GIOCATORI, MIN_GIOCATORI, PLANETS, TRACKS, dimensioneMazzoRidotto, roundPerGiocatori } from '../engine';
 import { PlanetTile } from './PlanetTile';
 import { CardView, Pezzo } from './Pieces';
 import { TrackIcon } from './TrackIcon';
@@ -32,8 +32,9 @@ export function Rules() {
         colonizzato. Muovendo gli indicatori verso ciò che serve a te, li muovi anche per tutti gli altri.
       </p>
       <p className="muted">
-        2-4 giocatori · circa 45-60 minuti · {roundPerGiocatori(2)} round in 2, {roundPerGiocatori(3)} in 3,{' '}
-        {roundPerGiocatori(4)} in 4 · vince chi ha più punti vittoria (PV) alla fine dell'ultimo round.
+        {MIN_GIOCATORI}-{MAX_GIOCATORI} giocatori · circa 45-90 minuti · {roundPerGiocatori(2)} round in 2,{' '}
+        {roundPerGiocatori(3)} in 3, {roundPerGiocatori(4)} in 4, {roundPerGiocatori(5)} da 5 in su · vince chi ha più
+        punti vittoria (PV) alla fine dell'ultimo round.
       </p>
 
       <h2>I tracciati</h2>
@@ -44,8 +45,9 @@ export function Rules() {
         <li>I sei indicatori partono tutti dal livello 3.</li>
         <li>Si mescolano le {PLANETS.length} tessere Pianeta e se ne scoprono 4: è il Mercato.</li>
         <li>
-          Si mescola il mazzo Storia ({CARDS.length} carte). Si può giocare con il mazzo completo o con quello ridotto
-          di 26 carte a caso, consigliato: in una partita se ne pescano 16-20.
+          Si mescola il mazzo Storia ({CARDS.length} carte). Si può giocare con il mazzo completo o con quello ridotto,
+          consigliato: {dimensioneMazzoRidotto(MIN_GIOCATORI)} carte a caso fino a 5 giocatori,{' '}
+          {[6, 7, 8].map(dimensioneMazzoRidotto).join(', ')} con 6, 7 e 8 (poco più di quelle che si pescano).
         </li>
         <li>
           Ogni giocatore prende 9 omini <Pezzo tipo="omino" colore="#e8590c" /> e 12 armate{' '}
@@ -99,7 +101,8 @@ export function Rules() {
       <p className="nota">
         <b>Nota per la versione digitale.</b> Nel gioco da tavolo una carta si può rivelare in qualunque momento del
         proprio turno. Qui la rivelazione avviene <b>all'inizio del turno, prima di muovere</b>. Tutte le carte restano
-        giocabili: quelle che agiscono più avanti nel turno (Riforma, Doppio mandato, Corsa allo spazio, Sussidi)
+        giocabili: quelle che agiscono più avanti nel turno (Riforma, Doppio mandato, Corsa allo spazio, Sussidi,
+        Investimenti)
         restano attive fino al momento giusto.
       </p>
 
@@ -117,19 +120,19 @@ export function Rules() {
       </p>
       <p>
         <b>Varianti facoltative.</b> Chi comincia è avvantaggiato. Per compensarlo si usa una di queste (nelle partite
-        simulate funziona meglio la prima in 3 giocatori, la seconda in 2, la terza in 4):
+        simulate funziona meglio la seconda in 2 giocatori, la terza da 3 giocatori in su):
       </p>
       <ul>
         <li>
           <b>Compensazione:</b> a fine partita ogni giocatore prende 1 PV per ogni posto dopo il primo: il 2º +1, il 3º
-          +2, il 4º +3 (a 2 giocatori si può provare anche con 2 PV per posto).
+          +2, il 4º +3 e così via (a 2 giocatori si può provare anche con 2 PV per posto).
         </li>
         <li>
           <b>Chi comincia ruota:</b> a ogni round comincia il giocatore successivo a chi ha cominciato il round prima (a
           2 giocatori chi chiude un round apre anche il successivo). Allo spareggio conta l'ordine dell'ultimo round.
         </li>
         <li>
-          <b>Carte di partenza:</b> il 2º giocatore parte con 1 carta Storia, il 3º con 2, il 4º con 3.
+          <b>Carte di partenza:</b> il 2º giocatore parte con 1 carta Storia, il 3º con 2, dal 4º in poi con 3.
         </li>
       </ul>
     </article>

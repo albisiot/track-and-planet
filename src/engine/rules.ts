@@ -10,7 +10,7 @@ export const MAX_DIFFERENZA_ARMATE = 4;
 export const ROUND_ARMATE = 3;
 
 export function roundPerGiocatori(n: number): number {
-  return n <= 2 ? 8 : n === 3 ? 6 : 5;
+  return n <= 2 ? 8 : n === 3 ? 6 : n === 4 ? 5 : 4;
 }
 
 // ---------- ordine di turno (§5.2; variante §5.5) ----------
@@ -41,6 +41,16 @@ export const soddisfa = (r: Requirement, tracce: Tracciati): boolean => {
 };
 
 export const giocabile = (p: Planet, tracce: Tracciati): boolean => p.requisiti.every((r) => soddisfa(r, tracce));
+
+/** Livelli che mancano perché la tessera combaci: 0 se è già giocabile (Prelazione usa ≤ 1). */
+export function distanza(p: Planet, tracce: Tracciati): number {
+  let d = 0;
+  for (const r of p.requisiti) {
+    const v = tracce[r.tracciato];
+    d += r.op === '=' ? Math.abs(v - r.valore) : r.op === '>=' ? Math.max(0, r.valore - v) : Math.max(0, v - r.valore);
+  }
+  return d;
+}
 
 // ---------- forza e controllo (§7.3) ----------
 
@@ -90,6 +100,8 @@ export function canAddArmy(s: GameState, idx: number, g: number, faseB: boolean)
   if (!pip) return false;
   if (armateDi(pip, g) >= MAX_ARMATE_PER_PIANETA) return false;
   if (s.giocatori[g].riservaArmate <= 0) return false;
+  // Assedio: nessuno può piazzarvi armate, né in Fase B né con le carte
+  if (s.assedio.some((a) => a.planetId === pip.planetId)) return false;
   // dopo il piazzamento, fra i presenti, max(armate) − min(armate) ≤ 4
   const dopo: number[] = [];
   for (let p = 0; p < s.giocatori.length; p++) {
@@ -121,7 +133,9 @@ export function mosseBase(s: GameState): Move[] {
   for (const t of TRACK_IDS) {
     if (tracciatoBloccato(s, t)) continue;
     const da = s.tracciati[t];
+    const senso = s.lobby.find((l) => l.tracciato === t)?.direzione;
     for (const dir of [1, -1] as const) {
+      if (senso && dir !== senso) continue; // Lobby: solo nella direzione scelta
       const a = da + dir;
       if (a >= 1 && a <= 5) out.push({ tracciato: t, da, a: a as Level });
     }
@@ -156,9 +170,14 @@ export function slotColonizzabili(s: GameState, g: number, tracce: Tracciati = s
   if (s.giocatori[g].riservaOmini <= 0) return [];
   const out: number[] = [];
   s.mercato.forEach((id, i) => {
-    if (id && giocabile(planetDef(id), tracce)) out.push(i);
+    if (id && giocabile(planetDef(id), tracce) && !riservataAdAltri(s, g, id)) out.push(i);
   });
   return out;
+}
+
+/** Concessione esclusiva: vero se la tessera è riservata a un giocatore diverso da `g`. */
+export function riservataAdAltri(s: GameState, g: number, planetId: string): boolean {
+  return s.esclusiva.some((e) => e.planetId === planetId && e.proprietario !== g);
 }
 
 /** Pianeti in gioco su cui `g` può schierare in Fase B con la Configurazione attuale. */
@@ -172,4 +191,9 @@ export function pianetiSchierabili(s: GameState, g: number): number[] {
 
 export function pianetiControllati(s: GameState, g: number): PlanetInPlay[] {
   return s.inGioco.filter((p) => controllore(p, s.giocatori.length) === g);
+}
+
+/** Pianeti controllati da `g` che hanno un requisito sul tracciato `t` (carte delle dottrine e FINE PARTITA). */
+export function controllatiCon(s: GameState, g: number, t: TrackId): PlanetInPlay[] {
+  return pianetiControllati(s, g).filter((p) => planetDef(p.planetId).requisiti.some((r) => r.tracciato === t));
 }

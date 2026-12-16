@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { chromium, type Browser } from 'playwright';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { PAGINE_PRINT_AND_PLAY } from '../src/ui/pagineStampa';
 import { DocumentoOrizzontale, DocumentoVerticale, pagineAttese } from './sheets';
 
 export const NOME_PDF = 'track-and-planet-print-and-play.pdf';
@@ -116,6 +117,10 @@ async function main() {
   writeFileSync(join(OUT, NOME_PDF), bytes);
   const totale = finale.getPageCount();
   console.log(`${NOME_PDF}: ${totale} pagine, ${(bytes.length / 1024).toFixed(0)} kB in print/out/`);
+  if (totale !== PAGINE_PRINT_AND_PLAY)
+    throw new Error(
+      `Il PDF ha ${totale} pagine ma la home ne annuncia ${PAGINE_PRINT_AND_PLAY}: aggiorna src/ui/pagineStampa.ts (e CLAUDE.md).`,
+    );
 }
 
 main().catch((e: unknown) => {

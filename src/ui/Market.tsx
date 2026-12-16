@@ -22,6 +22,13 @@ export function Market({ s, anteprima, dopo, puoColonizzare, onColonizza }: Prop
         {s.mercato.map((id, slot) =>
           id ? (
             <PlanetTile key={`${slot}-${id}`} id={id} tracce={s.tracciati} percorso={anteprima?.[slot]} dopo={dopo}>
+              {s.esclusiva
+                .filter((e) => e.planetId === id)
+                .map((e) => (
+                  <div key={e.proprietario} className="effetto">
+                    Riservata a {s.giocatori[e.proprietario].nome}
+                  </div>
+                ))}
               {puoColonizzare(slot) && (
                 <button className="btn btn-go" onClick={() => onColonizza(slot)}>
                   ▶ COLONIZZA

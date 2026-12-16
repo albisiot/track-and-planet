@@ -46,6 +46,12 @@ export function InPlay({ s, anteprima, dopo, puoSchierare, onSchiera }: Props) {
                 <div className="controllo">
                   <ColorDot colore={ctrl.colore} /> Controllo: <b>{ctrl.nome}</b>
                 </div>
+                {(pip.carte?.length ?? 0) > 0 && (
+                  <div className="effetto">Terraformazione: +{2 * pip.carte!.length} PV a chi lo controlla</div>
+                )}
+                {s.assedio.some((a) => a.planetId === pip.planetId) && (
+                  <div className="effetto effetto-warn">Assedio: nessuno può schierare</div>
+                )}
                 {puoSchierare(i) && (
                   <button className="btn btn-go" onClick={() => onSchiera(i)}>
                     ▶ SCHIERA ARMATA

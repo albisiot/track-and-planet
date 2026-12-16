@@ -2,15 +2,19 @@ import { useState } from 'react';
 import type { LivelloBot } from '../ai/bot';
 import {
   COLORI_GIOCATORI,
-  DIMENSIONE_MAZZO_RIDOTTO,
+  MAX_GIOCATORI,
+  MIN_GIOCATORI,
   descriviCarteDiPartenza,
+  dimensioneMazzoRidotto,
   expandDeck,
   randomSeed,
   roundPerGiocatori,
   type GameConfig,
 } from '../engine';
 import { ColorDot } from './Pieces';
-import { PRINT_AND_PLAY } from './printAndPlay';
+import { PAGINE_PRINT_AND_PLAY, PRINT_AND_PLAY } from './printAndPlay';
+
+const NUMERI_GIOCATORI = Array.from({ length: MAX_GIOCATORI - MIN_GIOCATORI + 1 }, (_, i) => MIN_GIOCATORI + i);
 
 export const VELOCITA_BOT = [
   { id: 'lenta', nome: 'Lenta', molt: 2 },
@@ -49,6 +53,10 @@ export const PREFERENZE_INIZIALI: Preferenze = {
     { nome: 'Vega', bot: true },
     { nome: 'Orione', bot: true },
     { nome: 'Lira', bot: true },
+    { nome: 'Altair', bot: true },
+    { nome: 'Deneb', bot: true },
+    { nome: 'Rigel', bot: true },
+    { nome: 'Antares', bot: true },
   ],
   mazzo: 'ridotto',
   livello: 'normale',
@@ -60,6 +68,17 @@ export const PREFERENZE_INIZIALI: Preferenze = {
 };
 
 /** Schermata di preparazione (SPEC §12.2). */
+/** Consiglio sulle varianti, dalle simulazioni (analisi/README.md): vittorie per posto senza varianti e con la migliore. */
+const CONSIGLI: Record<number, string> = {
+  2: 'A 2 giocatori conviene «Ruota a ogni round»: nelle partite simulate il primo vince il 51% delle volte invece del 60%.',
+  3: 'A 3 giocatori conviene «Carte di partenza», o quasi altrettanto +1 PV per posto: nelle partite simulate le vittorie per posto passano da 45 / 29 / 26% a 35 / 32 / 33% (con +1 PV 33 / 30 / 37%).',
+  4: 'A 4 giocatori conviene «Carte di partenza»: nelle partite simulate le vittorie per posto passano da 35 / 27 / 18 / 20% a 24 / 25 / 24 / 26%.',
+  5: 'A 5 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 33% delle volte invece del 20% atteso; con le carte ogni posto vince fra il 17 e il 23%.',
+  6: 'A 6 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 26% delle volte invece del 17% atteso; con le carte ogni posto vince fra il 13 e il 20%.',
+  7: 'A 7 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 22% delle volte invece del 14% atteso; con le carte ogni posto vince fra l\'11 e il 18%.',
+  8: 'A 8 giocatori conviene «Carte di partenza»: nelle partite simulate il primo vince il 20% delle volte invece del 12,5% atteso; con le carte ogni posto vince fra il 9 e il 16%.',
+};
+
 export function Setup({
   iniziali,
   onStart,
@@ -89,8 +108,7 @@ export function Setup({
 
   const umani = pref.posti.slice(0, pref.n).filter((p) => !p.bot).length;
   const c = pref.compensazione;
-  const bonus = [2, 3, 4]
-    .filter((k) => k <= pref.n)
+  const bonus = NUMERI_GIOCATORI.filter((k) => k <= pref.n)
     .map((k) => `il ${k}º +${(k - 1) * c}`)
     .join(', ');
   const attive = [c > 0 && 'compensazione', pref.rotazione && 'chi comincia ruota', pref.carteDiPartenza && 'carte di partenza'].filter(
@@ -98,12 +116,7 @@ export function Setup({
   );
   const varianti = attive.join(', ');
   // consiglio dalle simulazioni (analisi/README.md): vittorie per posto senza varianti e con la variante migliore
-  const consiglio =
-    pref.n === 2
-      ? 'A 2 giocatori conviene «Ruota a ogni round»: nelle partite simulate il primo vince il 51% delle volte invece del 57%.'
-      : pref.n === 3
-        ? 'A 3 giocatori conviene +1 PV per posto, o quasi altrettanto le carte di partenza: nelle partite simulate le vittorie per posto passano da 42 / 31 / 27% a 33 / 32 / 35% (con le carte 35 / 32 / 34%).'
-        : 'A 4 giocatori conviene «Carte di partenza»: nelle partite simulate le vittorie per posto passano da 34 / 25 / 21 / 20% a 21 / 23 / 27 / 29%.';
+  const consiglio = CONSIGLI[pref.n] ?? '';
 
   return (
     <div className="setup">
@@ -115,11 +128,11 @@ export function Setup({
           gli indicatori verso ciò che serve a te, li muovi anche per gli avversari.
         </p>
         <p className="muted">
-          2-4 giocatori · 45-60 minuti · vince chi ha più punti vittoria alla fine dell'ultimo round.{' '}
+          {MIN_GIOCATORI}-{MAX_GIOCATORI} giocatori · 45-90 minuti · vince chi ha più punti vittoria alla fine dell'ultimo round.{' '}
           <a href="#/regole">Leggi il regolamento</a> oppure <a href="#/catalogo">sfoglia pianeti e carte</a>.
         </p>
         <p className="muted">
-          Vuoi giocarlo dal vivo? <a href={PRINT_AND_PLAY}>Scarica il print &amp; play</a>: un PDF A4 di 13 pagine con
+          Vuoi giocarlo dal vivo? <a href={PRINT_AND_PLAY}>Scarica il print &amp; play</a>: un PDF A4 di {PAGINE_PRINT_AND_PLAY} pagine con
           regolamento, plancia, tessere, carte e segnalini da ritagliare.
         </p>
       </section>
@@ -129,18 +142,23 @@ export function Setup({
 
         <fieldset className="field">
           <legend>Giocatori</legend>
-          <div className="seg">
-            {[2, 3, 4].map((n) => (
+          <div className="seg seg-num">
+            {NUMERI_GIOCATORI.map((n) => (
               <button
                 key={n}
                 className={`seg-btn${pref.n === n ? ' on' : ''}`}
                 aria-pressed={pref.n === n}
+                aria-label={`${n} giocatori, ${roundPerGiocatori(n)} round`}
                 onClick={() => setPref((p) => ({ ...p, n }))}
               >
-                {n} giocatori <span className="seg-sub">{roundPerGiocatori(n)} round</span>
+                {n}
               </button>
             ))}
           </div>
+          <p className="hint">
+            {pref.n} giocatori: {roundPerGiocatori(pref.n)} round
+            {pref.n > 2 ? ': più si è, meno round servono, perché ogni round dura di più.' : '.'}
+          </p>
         </fieldset>
 
         <fieldset className="field">
@@ -183,7 +201,7 @@ export function Setup({
               aria-pressed={pref.mazzo === 'ridotto'}
               onClick={() => setPref((p) => ({ ...p, mazzo: 'ridotto' }))}
             >
-              Ridotto <span className="seg-sub">{DIMENSIONE_MAZZO_RIDOTTO} carte a caso</span>
+              Ridotto <span className="seg-sub">{dimensioneMazzoRidotto(pref.n)} carte a caso</span>
             </button>
             <button
               className={`seg-btn${pref.mazzo === 'completo' ? ' on' : ''}`}
@@ -193,7 +211,10 @@ export function Setup({
               Completo <span className="seg-sub">{totale} carte</span>
             </button>
           </div>
-          <p className="hint">In una partita si pescano 16-20 carte: il mazzo ridotto non diluisce le carte forti.</p>
+          <p className="hint">
+            Il mazzo ridotto ha poco più delle carte che si pescano in una partita (16-20 in due, 35-40 in otto): le carte
+            forti non si diluiscono.
+          </p>
         </fieldset>
 
         <fieldset className="field">

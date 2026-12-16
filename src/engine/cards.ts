@@ -1,4 +1,4 @@
-// Effetti delle 28 carte SUBITO (SPEC §8). Ogni effetto termina sempre: se non ha bersagli validi
+// Effetti delle carte SUBITO (SPEC §8). Ogni effetto termina sempre: se non ha bersagli validi
 // scrive una riga di diario e prosegue. Le scelte sono esposte come stato (`sceltaInSospeso`).
 
 import { cardDef, planetDef, trackDef } from './data';
@@ -11,6 +11,7 @@ import {
   nome,
   nomeCarta,
   nomePianeta,
+  pescaCarte,
   prepend,
   riempiSlot,
   rimuoviArmata,
@@ -23,16 +24,20 @@ import {
   armateDi,
   armateTotali,
   canAddArmy,
+  controllatiCon,
   forza,
+  giocatoreDopo,
   mosseBase,
   mosseLegali,
+  pianetiControllati,
   presente,
+  slotColonizzabili,
   tracciatoBloccato,
 } from './rules';
 import { TRACK_IDS } from './types';
-import type { Choice, ChoiceOption, GameState, Level, Move, TrackId } from './types';
+import type { Choice, ChoiceOption, GameState, Level, Move, Tracciati, TrackId } from './types';
 
-type Fx = (s: GameState, g: number) => void;
+type Fx = (s: GameState, g: number, carta?: string) => void;
 export type Handler = (s: GameState, c: Choice, dati: any) => void;
 
 // ---------- utilità ----------
@@ -108,6 +113,67 @@ function sceltaMossa(
     })),
     ctx: { carta, kinds, poiPesca },
   });
+}
+
+const tracciatiLiberi = (s: GameState): TrackId[] => TRACK_IDS.filter((t) => !tracciatoBloccato(s, t));
+
+/** Scelta fra Configurazioni alternative (Radicalizzazione, Rimpasto, Ribaltone): non sono mosse. */
+function sceltaConfigurazione(
+  s: GameState,
+  g: number,
+  carta: string,
+  titolo: string,
+  opzioni: { etichetta: string; tracciati: Tracciati }[],
+): void {
+  setChoice(s, {
+    giocatore: g,
+    tipo: 'configurazione',
+    azione: 'configurazione',
+    titolo,
+    testo: 'Non è una mossa: non conta per il divieto d’inversione.',
+    opzioni: opzioni.map((o) => ({ etichetta: o.etichetta, dati: { tracciati: o.tracciati, descrizione: o.etichetta } })),
+    ctx: { carta },
+  });
+}
+
+/** Piazza `resto` armate una alla volta (Caserme), su pianeti dove `g` è presente se `soloPresente`. */
+function piazzaMulti(s: GameState, g: number, carta: string, resto: number, soloPresente: boolean): void {
+  const idx = s.inGioco
+    .map((_, i) => i)
+    .filter((i) => (!soloPresente || presente(s.inGioco[i], g)) && canAddArmy(s, i, g, false));
+  if (!idx.length) return fallisce(s, carta, 'nessun pianeta può ricevere un’altra tua armata');
+  setChoice(s, {
+    giocatore: g,
+    tipo: 'pianeta',
+    azione: 'piazzaMulti',
+    titolo: `${carta}: dove piazzi 1 armata? (${resto === 1 ? 'ultima' : `ancora ${resto}`})`,
+    opzioni: idx.map((i) => opzionePianeta(s, i)),
+    ctx: { carta, resto, soloPresente },
+  });
+}
+
+/** Veto: un blocco di tracciato alla volta, finché ne restano. */
+function sceltaVeto(s: GameState, g: number, resto: number): void {
+  const liberi = tracciatiLiberi(s);
+  if (!liberi.length) return fallisce(s, 'Veto', 'tutti i tracciati sono già bloccati');
+  setChoice(s, {
+    giocatore: g,
+    tipo: 'tracciato',
+    azione: 'veto',
+    titolo: `Veto: quale tracciato blocchi? (${resto === 1 ? 'ultimo' : `ancora ${resto}`})`,
+    testo: "Nessuno potrà muoverne l'indicatore fino all'inizio del tuo prossimo turno (tu compreso).",
+    opzioni: liberi.map((t) => ({ etichetta: `${trackDef(t).nome} (livello ${s.tracciati[t]})`, dati: { tracciato: t } })),
+    ctx: { resto },
+  });
+}
+
+/** Una carta a caso passa dalla mano di `da` a quella di `a` (non rivelabile in questo turno). */
+function prendiCartaACaso(s: GameState, a: number, da: number): void {
+  const mano = s.giocatori[da].mano;
+  const c = mano[randInt(s, mano.length)];
+  togliDallaMano(s, da, c);
+  s.giocatori[a].mano.push(c);
+  s.giocatori[a].pescateQuestoTurno.push(c);
 }
 
 // ---------- effetti ----------
@@ -190,6 +256,7 @@ export const FX: Record<string, Fx> = {
   },
 
   doppio(s) {
+    if (s.sfiduciaAttiva) return fallisce(s, 'Doppio mandato', 'la Mozione di sfiducia vieta le azioni di plancia in questo turno');
     s.azioniPlanciaMax = Math.max(s.azioniPlanciaMax, 2);
     log(s, 'Doppio mandato: in questo turno sono possibili 2 azioni di plancia.');
   },
@@ -466,6 +533,370 @@ export const FX: Record<string, Fx> = {
       true,
     );
   },
+  // ---------- carte dell'espansione (SPEC §8.1) ----------
+
+  radicale(s, g) {
+    const opz: { etichetta: string; tracciati: Tracciati }[] = [];
+    for (const t of tracciatiLiberi(s)) {
+      const v = s.tracciati[t];
+      for (const fin of [1, 5] as const)
+        if (v !== fin && Math.abs(v - fin) <= 2)
+          opz.push({ etichetta: `${trackDef(t).nome} ${v} → ${fin}`, tracciati: { ...s.tracciati, [t]: fin } });
+    }
+    if (!opz.length) return fallisce(s, 'Radicalizzazione', 'nessun indicatore libero è abbastanza vicino a un estremo');
+    sceltaConfigurazione(s, g, 'Radicalizzazione', 'Radicalizzazione: quale indicatore porti a un estremo?', opz);
+  },
+
+  rimpasto(s, g) {
+    const liberi = tracciatiLiberi(s);
+    const opz: { etichetta: string; tracciati: Tracciati }[] = [];
+    for (const su of liberi)
+      for (const giu of liberi) {
+        const a = s.tracciati[su];
+        const b = s.tracciati[giu];
+        if (su === giu || a >= 5 || b <= 1) continue;
+        opz.push({
+          etichetta: `▲ ${trackDef(su).nome} ${a} → ${a + 1} · ▼ ${trackDef(giu).nome} ${b} → ${b - 1}`,
+          tracciati: { ...s.tracciati, [su]: (a + 1) as Level, [giu]: (b - 1) as Level },
+        });
+      }
+    if (!opz.length) return fallisce(s, 'Rimpasto', 'non ci sono due indicatori liberi da spostare');
+    sceltaConfigurazione(s, g, 'Rimpasto', 'Rimpasto: quale indicatore alzi e quale abbassi?', opz);
+  },
+
+  polarizzazione(s, g) {
+    const adatti = tracciatiLiberi(s).filter((t) => s.tracciati[t] === 2 || s.tracciati[t] === 4);
+    if (!adatti.length) return fallisce(s, 'Polarizzazione', 'nessun indicatore libero è a livello 2 o 4');
+    const estremo = (t: TrackId) => (s.tracciati[t] === 2 ? 1 : 5) as Level;
+    const passo = (t: TrackId) => `${trackDef(t).nome} ${s.tracciati[t]} → ${estremo(t)}`;
+    const opz = [
+      ...adatti.map((t) => ({ etichetta: passo(t), tracciati: { ...s.tracciati, [t]: estremo(t) } })),
+      ...adatti.flatMap((a, i) =>
+        adatti.slice(i + 1).map((b) => ({
+          etichetta: `${passo(a)} · ${passo(b)}`,
+          tracciati: { ...s.tracciati, [a]: estremo(a), [b]: estremo(b) },
+        })),
+      ),
+    ];
+    sceltaConfigurazione(s, g, 'Polarizzazione', 'Polarizzazione: quali indicatori porti all’estremo?', opz);
+  },
+
+  ribaltone(s, g) {
+    const opz = tracciatiLiberi(s)
+      .filter((t) => s.tracciati[t] !== 3)
+      .map((t) => {
+        const v = s.tracciati[t];
+        return { etichetta: `${trackDef(t).nome} ${v} → ${6 - v}`, tracciati: { ...s.tracciati, [t]: (6 - v) as Level } };
+      });
+    if (!opz.length) return fallisce(s, 'Ribaltone', 'tutti gli indicatori liberi sono al livello 3');
+    sceltaConfigurazione(s, g, 'Ribaltone', 'Ribaltone: quale indicatore capovolgi?', opz);
+  },
+
+  lobby(s, g) {
+    const opz: ChoiceOption[] = [];
+    for (const t of tracciatiLiberi(s)) {
+      if (s.lobby.some((l) => l.tracciato === t)) continue;
+      for (const direzione of [1, -1] as const)
+        opz.push({
+          etichetta: `${trackDef(t).nome} solo ${direzione === 1 ? '▲ verso l’alto' : '▼ verso il basso'} (ora ${s.tracciati[t]})`,
+          dati: { tracciato: t, direzione },
+        });
+    }
+    if (!opz.length) return fallisce(s, 'Lobby', 'nessun tracciato libero');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'tracciato',
+      azione: 'lobby',
+      titolo: 'Lobby: quale tracciato potrà muoversi in un solo senso?',
+      testo: 'Vale per tutti, te compreso, fino all’inizio del tuo prossimo turno.',
+      opzioni: opz,
+    });
+  },
+
+  prelazione(s, g) {
+    if (s.giocatori[g].riservaOmini <= 0) return fallisce(s, 'Prelazione', 'non hai più omini');
+    const slot = slotColonizzabili(s, g);
+    if (!slot.length) return fallisce(s, 'Prelazione', 'nessuna tessera del Mercato combacia con la Configurazione');
+    offri(
+      s,
+      {
+        giocatore: g,
+        tipo: 'slotMercato',
+        azione: 'prelazione',
+        titolo: 'Prelazione: quale tessera colonizzi subito?',
+        testo: 'Non conta come azione di plancia: la tua resta disponibile in Fase B.',
+        opzioni: slot.map((i) => {
+          const p = planetDef(s.mercato[i]!);
+          return { etichetta: `${p.nome} (${p.pv} PV)`, dati: { slot: i } };
+        }),
+      },
+      true,
+    );
+  },
+
+  investimenti(s) {
+    s.investimentiAttivi = true;
+    log(s, 'Investimenti: se in questo turno colonizzi, peschi 2 carte.');
+  },
+
+  accademia(s, g) {
+    const n = Math.min(2, controllatiCon(s, g, 'SCI').length);
+    if (!n) return fallisce(s, 'Accademia delle scienze', 'non controlli Pianeti con un requisito SCI');
+    s.mosseRimaste += n;
+    log(s, `Accademia delle scienze: in questo turno ${s.mosseRimaste} movimenti politici.`);
+  },
+
+  leva(s, g) {
+    const idx = s.inGioco
+      .map((_, i) => i)
+      .filter((i) => s.inGioco[i].fondatore === g && armateDi(s.inGioco[i], g) === 0)
+      .sort((a, b) => planetDef(s.inGioco[b].planetId).pv - planetDef(s.inGioco[a].planetId).pv);
+    const presi: string[] = [];
+    for (const i of idx) {
+      if (presi.length >= 3) break;
+      if (!canAddArmy(s, i, g, false)) continue;
+      aggiungiArmata(s, i, g);
+      presi.push(nomePianeta(s.inGioco[i].planetId));
+    }
+    if (!presi.length) return fallisce(s, 'Leva di massa', 'nessun pianeta che hai fondato può ricevere un’armata');
+    log(s, `Leva di massa: ${nome(s, g)} piazza 1 armata su ${presi.join(', ')}.`, 'azione');
+  },
+
+  caserme(s, g) {
+    const n = Math.min(2, controllatiCon(s, g, 'MIL').length);
+    if (!n) return fallisce(s, 'Caserme', 'non controlli Pianeti con un requisito MIL');
+    piazzaMulti(s, g, 'Caserme', n, true);
+  },
+
+  sbarco(s, g) {
+    const idx = s.inGioco.map((_, i) => i).filter((i) => forza(s.inGioco[i], g) === 0 && canAddArmy(s, i, g, false));
+    if (!idx.length) return fallisce(s, 'Sbarco', 'nessun pianeta dove non sei presente può ricevere armate');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'pianeta',
+      azione: 'sbarco',
+      titolo: 'Sbarco: su quale pianeta piazzi 2 armate?',
+      opzioni: idx.map((i) => opzionePianeta(s, i)),
+    });
+  },
+
+  resistenza(s, g) {
+    const idx = s.inGioco
+      .map((_, i) => i)
+      .filter((i) => s.inGioco[i].fondatore === g && avversari(s, g).some((o) => armateDi(s.inGioco[i], o) >= 1));
+    if (!idx.length) return fallisce(s, 'Resistenza', 'nessun avversario ha armate sui pianeti che hai fondato');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'pianeta',
+      azione: 'resistenza',
+      titolo: 'Resistenza: su quale pianeta ogni avversario rimette 1 armata in riserva?',
+      opzioni: idx.map((i) => opzionePianeta(s, i)),
+    });
+  },
+
+  assedio(s, g) {
+    const idx = s.inGioco.map((_, i) => i).filter((i) => !s.assedio.some((a) => a.planetId === s.inGioco[i].planetId));
+    if (!idx.length) return fallisce(s, 'Assedio', 'non ci sono pianeti in gioco da assediare');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'pianeta',
+      azione: 'assedio',
+      titolo: 'Assedio: su quale pianeta nessuno potrà piazzare armate?',
+      testo: 'Vale per tutti, te compreso, fino all’inizio del tuo prossimo turno.',
+      opzioni: idx.map((i) => opzionePianeta(s, i)),
+    });
+  },
+
+  carestia(s, g) {
+    const colpiti = avversari(s, g).filter((o) => s.giocatori[o].mano.length >= 2);
+    if (!colpiti.length) return fallisce(s, 'Carestia', 'nessun avversario ha almeno 2 carte in mano');
+    for (const o of colpiti) {
+      const mano = s.giocatori[o].mano;
+      const c = mano[randInt(s, mano.length)];
+      togliDallaMano(s, o, c);
+      s.scartiCarte.push(c);
+    }
+    log(s, `Carestia: ${colpiti.map((o) => nome(s, o)).join(', ')} ${colpiti.length === 1 ? 'scarta' : 'scartano'} 1 carta a caso.`, 'azione');
+  },
+
+  censura(s, g) {
+    s.censura = { proprietario: g };
+    log(s, `Censura: fino all'inizio del prossimo turno di ${nome(s, g)} nessun altro può rivelare carte.`, 'azione');
+  },
+
+  mercatonero(s, g) {
+    const prese = pescaCarte(s, g, 2);
+    if (prese.length) log(s, `${nome(s, g)} pesca ${prese.length === 1 ? '1 carta' : '2 carte'} al Mercato nero.`);
+    const mano = s.giocatori[g].mano;
+    if (!mano.length) return fallisce(s, 'Mercato nero', 'non hai carte da scartare');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'scarto',
+      azione: 'mercatonero',
+      titolo: 'Mercato nero: scarta 1 carta dalla mano',
+      opzioni: mano.map((c) => ({ etichetta: nomeCarta(c), dettaglio: cardDef(c).testo, dati: { carta: c } })),
+    });
+  },
+
+  archivi(s, g, carta) {
+    const scarti = s.scartiCarte.filter((c) => c !== carta);
+    if (!scarti.length) return fallisce(s, 'Archivi imperiali', 'gli scarti sono vuoti');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'carta',
+      azione: 'archivi',
+      titolo: 'Archivi imperiali: quale carta degli scarti riprendi in mano?',
+      opzioni: scarti.map((c) => ({ etichetta: nomeCarta(c), dettaglio: cardDef(c).testo, dati: { carta: c } })),
+    });
+  },
+
+  profonda(s) {
+    const slot = s.mercato
+      .map((id, i) => (id ? i : -1))
+      .filter((i) => i >= 0)
+      .sort((a, b) => planetDef(s.mercato[a]!).pv - planetDef(s.mercato[b]!).pv || a - b)[0];
+    if (slot === undefined) return fallisce(s, 'Esplorazione profonda', 'il Mercato è vuoto');
+    const k = s.mazzoPianeti.findIndex((id) => planetDef(id).pv >= 4);
+    if (k < 0) return fallisce(s, 'Esplorazione profonda', 'nel mazzo Pianeti non ci sono tessere da 4-5 PV');
+    const [nuova] = s.mazzoPianeti.splice(k, 1);
+    const vecchia = s.mercato[slot]!;
+    s.scartiPianeti.push(vecchia);
+    s.mercato[slot] = nuova;
+    log(s, `Esplorazione profonda: esce dal Mercato ${nomePianeta(vecchia)}, entra ${nomePianeta(nuova)} (${planetDef(nuova).pv} PV).`, 'azione');
+  },
+
+  tributo(s, g) {
+    const mie = pianetiControllati(s, g).length;
+    const da = avversari(s, g).filter((o) => pianetiControllati(s, o).length > mie && s.giocatori[o].mano.length > 0);
+    if (!da.length) return fallisce(s, 'Tributo', 'nessun avversario che controlla più pianeti di te ha carte in mano');
+    for (const o of da) prendiCartaACaso(s, g, o);
+    log(s, `Tributo: ${da.map((o) => nome(s, o)).join(', ')} ${da.length === 1 ? 'dà' : 'danno'} 1 carta a caso a ${nome(s, g)}.`, 'azione');
+    prepend(s, { k: 'limite', g });
+  },
+
+  furto(s, g) {
+    const avv = avversari(s, g).filter((o) => s.giocatori[o].mano.length > 0);
+    if (!avv.length) return fallisce(s, 'Furto di segreti', 'nessun avversario ha carte in mano');
+    offri(
+      s,
+      {
+        giocatore: g,
+        tipo: 'avversario',
+        azione: 'furto',
+        titolo: 'Furto di segreti: a quale avversario prendi 1 carta a caso?',
+        opzioni: avv.map((o) => opzioneAvversario(s, o)),
+      },
+      true,
+    );
+  },
+
+  amnistia(s) {
+    const finiti: string[] = [];
+    if (s.bloccoTracciati.length) finiti.push('blocchi dei tracciati');
+    if (s.bloccoNavale) finiti.push('Blocco navale');
+    if (s.lobby.length) finiti.push('Lobby');
+    if (s.assedio.length) finiti.push('Assedio');
+    if (s.censura) finiti.push('Censura');
+    if (s.esclusiva.length) finiti.push('Concessione esclusiva');
+    if (s.giocatori.some((p) => p.saltaPesca)) finiti.push('Embargo');
+    if (s.sfiduciaAttiva || s.giocatori.some((p) => p.saltaAzioni)) finiti.push('Mozione di sfiducia');
+    if (s.ostruzionismoAttivo || s.giocatori.some((p) => p.unaMossa)) finiti.push('Ostruzionismo');
+    if (!finiti.length) return fallisce(s, 'Amnistia', 'non ci sono effetti in corso');
+    s.bloccoTracciati = [];
+    s.bloccoNavale = null;
+    s.lobby = [];
+    s.assedio = [];
+    s.censura = null;
+    s.esclusiva = [];
+    for (const p of s.giocatori) {
+      p.saltaPesca = false;
+      p.saltaAzioni = false;
+      p.unaMossa = false;
+    }
+    // gli effetti già in corso nel turno di chi rivela finiscono anche loro
+    if (s.sfiduciaAttiva) {
+      s.sfiduciaAttiva = false;
+      s.azioniPlanciaMax = Math.max(s.azioniPlanciaMax, 1);
+    }
+    if (s.ostruzionismoAttivo) {
+      s.ostruzionismoAttivo = false;
+      s.mosseRimaste += 1;
+    }
+    log(s, `Amnistia: finiscono ${finiti.join(', ')}.`, 'azione');
+  },
+
+  sfiducia(s, g) {
+    offri(
+      s,
+      {
+        giocatore: g,
+        tipo: 'avversario',
+        azione: 'sfiducia',
+        titolo: 'Mozione di sfiducia: quale avversario non farà azioni di plancia nel suo prossimo turno?',
+        opzioni: avversari(s, g).map((o) => opzioneAvversario(s, o)),
+      },
+      true,
+    );
+  },
+
+  ostruzionismo(s, g) {
+    const o = giocatoreDopo(s);
+    if (o === null || o === g) return fallisce(s, 'Ostruzionismo', 'dopo di te non gioca un avversario');
+    s.giocatori[o].unaMossa = true;
+    log(s, `Ostruzionismo: nel suo prossimo turno ${nome(s, o)} avrà 1 solo movimento politico.`, 'azione');
+  },
+
+  terraformazione(s, g, carta) {
+    const idx = s.inGioco.map((_, i) => i).filter((i) => pianetiControllati(s, g).includes(s.inGioco[i]));
+    if (!idx.length) {
+      if (carta) s.scartiCarte.push(carta);
+      return fallisce(s, 'Terraformazione', 'non controlli nessun pianeta');
+    }
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'pianeta',
+      azione: 'terraformazione',
+      titolo: 'Terraformazione: sotto quale pianeta metti la carta?',
+      testo: 'A fine partita quel pianeta varrà 2 PV in più per chi lo controlla.',
+      opzioni: idx.map((i) => opzionePianeta(s, i)),
+      // la carta resta «in sospeso» nella scelta finché non va sotto il pianeta
+      ctx: { carte: carta ? [carta] : [] },
+    });
+  },
+
+  borsa(s, g) {
+    const n = Math.min(2, controllatiCon(s, g, 'ECO').length);
+    if (!n) return fallisce(s, 'Borsa galattica', 'non controlli Pianeti con un requisito ECO');
+    prepend(s, { k: 'pesca', g, n });
+  },
+
+  veto(s, g) {
+    const n = Math.min(2, controllatiCon(s, g, 'DIP').length);
+    if (!n) return fallisce(s, 'Veto', 'non controlli Pianeti con un requisito DIP');
+    sceltaVeto(s, g, n);
+  },
+
+  mecenatismo(s, g) {
+    log(s, `${nome(s, g)} tiene «Mecenatismo» scoperto davanti a sé: a fine partita 1 PV per ogni pianeta CUL che controlla (al massimo 3).`);
+  },
+
+  esclusiva(s, g) {
+    const slot = s.mercato
+      .map((id, i) => (id && !s.esclusiva.some((e) => e.planetId === id) ? i : -1))
+      .filter((i) => i >= 0);
+    if (!slot.length) return fallisce(s, 'Concessione esclusiva', 'nessuna tessera del Mercato è libera');
+    setChoice(s, {
+      giocatore: g,
+      tipo: 'slotMercato',
+      azione: 'esclusiva',
+      titolo: 'Concessione esclusiva: quale tessera riservi a te?',
+      testo: 'Fino all’inizio del tuo prossimo turno nessun avversario potrà colonizzarla.',
+      opzioni: slot.map((i) => {
+        const p = planetDef(s.mercato[i]!);
+        return { etichetta: `${p.nome} (${p.pv} PV)`, dati: { slot: i } };
+      }),
+    });
+  },
 };
 
 // ---------- risoluzione delle scelte ----------
@@ -634,5 +1065,110 @@ export const HANDLERS: Record<string, Handler> = {
     io.pescateQuestoTurno.push(sua);
     lui.mano.push(mia);
     log(s, `Trattato segreto: ${io.nome} e ${lui.nome} si scambiano 1 carta a caso.`, 'azione');
+  },
+
+  // ---------- carte dell'espansione ----------
+
+  configurazione(s, c, dati: { tracciati: Tracciati; descrizione: string }) {
+    s.tracciati = { ...dati.tracciati };
+    log(s, `${(c.ctx as { carta: string }).carta}: ${dati.descrizione}.`, 'azione');
+  },
+
+  lobby(s, c, dati: { tracciato: TrackId; direzione: 1 | -1 }) {
+    s.lobby.push({ tracciato: dati.tracciato, direzione: dati.direzione, proprietario: c.giocatore });
+    log(
+      s,
+      `Lobby: fino all'inizio del prossimo turno di ${nome(s, c.giocatore)} ${trackDef(dati.tracciato).nome} può solo ${dati.direzione === 1 ? 'salire' : 'scendere'}.`,
+      'azione',
+    );
+  },
+
+  prelazione(s, c, dati: { slot: number }) {
+    const g = c.giocatore;
+    const id = s.mercato[dati.slot]!;
+    s.inGioco.push({ planetId: id, fondatore: g, armate: {} });
+    s.giocatori[g].riservaOmini -= 1;
+    s.mercato[dati.slot] = null;
+    log(s, `Prelazione: ${nome(s, g)} colonizza ${nomePianeta(id)} (${planetDef(id).pv} PV) e vi mette un omino.`, 'azione');
+    riempiSlot(s, dati.slot);
+  },
+
+  piazzaMulti(s, c, dati: { idx: number }) {
+    const ctx = c.ctx as { carta: string; resto: number; soloPresente: boolean };
+    aggiungiArmata(s, dati.idx, c.giocatore);
+    log(s, `${ctx.carta}: ${nome(s, c.giocatore)} piazza 1 armata su ${nomePianeta(s.inGioco[dati.idx].planetId)}.`, 'azione');
+    if (ctx.resto > 1) piazzaMulti(s, c.giocatore, ctx.carta, ctx.resto - 1, ctx.soloPresente);
+  },
+
+  sbarco(s, c, dati: { idx: number }) {
+    const g = c.giocatore;
+    aggiungiArmata(s, dati.idx, g);
+    const due = canAddArmy(s, dati.idx, g, false);
+    if (due) aggiungiArmata(s, dati.idx, g);
+    log(s, `Sbarco: ${nome(s, g)} piazza ${due ? '2 armate' : '1 armata'} su ${nomePianeta(s.inGioco[dati.idx].planetId)}.`, 'azione');
+  },
+
+  resistenza(s, c, dati: { idx: number }) {
+    const pip = s.inGioco[dati.idx];
+    const colpiti = avversari(s, c.giocatore).filter((o) => armateDi(pip, o) >= 1);
+    for (const o of colpiti) rimuoviArmata(s, dati.idx, o);
+    log(
+      s,
+      `Resistenza: su ${nomePianeta(pip.planetId)} ${colpiti.map((o) => nome(s, o)).join(', ')} ${colpiti.length === 1 ? 'rimette' : 'rimettono'} 1 armata in riserva.`,
+      'azione',
+    );
+  },
+
+  assedio(s, c, dati: { idx: number }) {
+    const id = s.inGioco[dati.idx].planetId;
+    s.assedio.push({ planetId: id, proprietario: c.giocatore });
+    log(s, `Assedio: fino all'inizio del prossimo turno di ${nome(s, c.giocatore)} nessuno può piazzare armate su ${nomePianeta(id)}.`, 'azione');
+  },
+
+  mercatonero(s, c, dati: { carta: string }) {
+    togliDallaMano(s, c.giocatore, dati.carta);
+    s.scartiCarte.push(dati.carta);
+    log(s, `Mercato nero: ${nome(s, c.giocatore)} scarta 1 carta.`, 'azione');
+    prepend(s, { k: 'limite', g: c.giocatore });
+  },
+
+  archivi(s, c, dati: { carta: string }) {
+    const p = s.giocatori[c.giocatore];
+    s.scartiCarte.splice(s.scartiCarte.indexOf(dati.carta), 1);
+    p.mano.push(dati.carta);
+    p.pescateQuestoTurno.push(dati.carta);
+    log(s, `Archivi imperiali: ${p.nome} riprende 1 carta dagli scarti.`, 'azione');
+    prepend(s, { k: 'limite', g: c.giocatore });
+  },
+
+  furto(s, c, dati: { g: number }) {
+    prendiCartaACaso(s, c.giocatore, dati.g);
+    log(s, `Furto di segreti: ${nome(s, c.giocatore)} prende 1 carta a caso a ${nome(s, dati.g)}.`, 'azione');
+    prepend(s, { k: 'limite', g: c.giocatore });
+  },
+
+  sfiducia(s, c, dati: { g: number }) {
+    s.giocatori[dati.g].saltaAzioni = true;
+    log(s, `Mozione di sfiducia: nel suo prossimo turno ${nome(s, dati.g)} non potrà fare azioni di plancia (scelto da ${nome(s, c.giocatore)}).`, 'azione');
+  },
+
+  terraformazione(s, c, dati: { idx: number }) {
+    const carte = (c.ctx as { carte: string[] }).carte;
+    const pip = s.inGioco[dati.idx];
+    pip.carte = [...(pip.carte ?? []), ...carte];
+    log(s, `Terraformazione: ${nomePianeta(pip.planetId)} varrà 2 PV in più per chi lo controlla a fine partita.`, 'azione');
+  },
+
+  veto(s, c, dati: { tracciato: TrackId }) {
+    s.bloccoTracciati.push({ tracciato: dati.tracciato, proprietario: c.giocatore });
+    log(s, `Veto: il tracciato ${trackDef(dati.tracciato).nome} è bloccato fino all'inizio del prossimo turno di ${nome(s, c.giocatore)}.`, 'azione');
+    const resto = (c.ctx as { resto: number }).resto;
+    if (resto > 1) sceltaVeto(s, c.giocatore, resto - 1);
+  },
+
+  esclusiva(s, c, dati: { slot: number }) {
+    const id = s.mercato[dati.slot]!;
+    s.esclusiva.push({ planetId: id, proprietario: c.giocatore });
+    log(s, `Concessione esclusiva: fino all'inizio del prossimo turno di ${nome(s, c.giocatore)} solo lui può colonizzare ${nomePianeta(id)}.`, 'azione');
   },
 };

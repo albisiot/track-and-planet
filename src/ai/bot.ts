@@ -10,7 +10,9 @@ import {
   armateDi,
   armateTotali,
   canAddArmy,
+  controllatiCon,
   controllore,
+  distanza,
   forza,
   giocabile,
   giocatoreDopo,
@@ -20,6 +22,7 @@ import {
   pianetiSchierabili,
   posizioneNelRound,
   presente,
+  riservataAdAltri,
   slotColonizzabili,
   tracciatoBloccato,
 } from '../engine/rules';
@@ -189,6 +192,8 @@ interface Prossimo {
   vietate: Set<string>;
   /** tracciati che resteranno bloccati durante il suo turno */
   bloccati: Set<TrackId>;
+  /** Lobby che resteranno in vigore nel suo turno: il solo senso in cui quel tracciato può muoversi */
+  senso: Map<TrackId, 1 | -1>;
 }
 
 interface Ctx {
@@ -214,6 +219,7 @@ function prossimoGiocatore(s: GameState, g: number): Prossimo | null {
   return {
     vietate: new Set(s.giocatori[o].mosseTurnoPrecedente.map((m) => chiaveMossa(m.tracciato, m.a, m.da))),
     bloccati: new Set(s.bloccoTracciati.filter((b) => b.proprietario !== o).map((b) => b.tracciato)),
+    senso: new Map(s.lobby.filter((l) => l.proprietario !== o).map((l) => [l.tracciato, l.direzione])),
   };
 }
 
@@ -273,7 +279,7 @@ function azioniCon(ctx: Ctx, T: Tracciati): { azioni: Azione[]; flessibilita: nu
     const p = planetDef(id);
     if (!giocabile(p, T)) continue;
     regalo += p.pv * 0.35;
-    if (haOmini) {
+    if (haOmini && !riservataAdAltri(s, g, id)) {
       azioni.push({ chiave: id, valore: ctx.colonizza.get(id)!, omino: true });
       flessibilita += 1.2;
     }
@@ -317,6 +323,7 @@ function raggiungibile(pr: Prossimo, id: string, T: Tracciati): boolean {
     if (meta === v) continue;
     if (pr.bloccati.has(r.tracciato)) return false;
     const dir = meta > v ? 1 : -1;
+    if ((pr.senso.get(r.tracciato) ?? dir) !== dir) return false;
     for (let x = v; x !== meta; x += dir) {
       if (++passi > 2 || pr.vietate.has(chiaveMossa(r.tracciato, x, x + dir))) return false;
     }
@@ -345,7 +352,8 @@ function valuta(ctx: Ctx, T: Tracciati, k: number): { valore: number; prese: str
   const { azioni, flessibilita, regalo } = azioniCon(ctx, T);
   const { somma, prese } = migliori(ctx, azioni, k);
   const difesa = prese.length ? minaccia(ctx, T, prese) : 0;
-  const valore = somma + flessibilita - 0.5 * regalo - difesa + nextRandom(ctx.rng) * ctx.opz.rumore * PUNTO;
+  const scelta = k > 0 ? flessibilita : 0; // senza azioni di plancia avere opzioni non serve
+  const valore = somma + scelta - 0.5 * regalo - difesa + nextRandom(ctx.rng) * ctx.opz.rumore * PUNTO;
   return { valore, prese };
 }
 
@@ -353,7 +361,7 @@ function valuta(ctx: Ctx, T: Tracciati, k: number): { valore: number; prese: str
 
 /** Valore dello stato `st` a mosse finite, contando Doppio mandato e Riforma se sono attivi. */
 function valoreFinale(ctx: Ctx, st: GameState): number {
-  const r = valuta(ctx, st.tracciati, Math.max(1, st.azioniPlanciaMax - st.azioniPlanciaUsate));
+  const r = valuta(ctx, st.tracciati, Math.max(0, st.azioniPlanciaMax - st.azioniPlanciaUsate));
   if (!st.riformaInSospeso) return r.valore;
   // Riforma: dopo la Fase B un'altra mossa; se apre un match, un'azione in più
   let extra = 0;
@@ -506,9 +514,110 @@ function alternative(s: GameState, g: number, fx: string): GameState[] {
     }
     case 'crisi':
       return liberi.map((t) => ({ ...s, bloccoTracciati: [...s.bloccoTracciati, { tracciato: t, proprietario: g }] }));
+    // espansione
+    case 'radicale':
+      return liberi.flatMap((t) =>
+        ([1, 5] as const)
+          .filter((fin) => s.tracciati[t] !== fin && Math.abs(s.tracciati[t] - fin) <= 2)
+          .map((fin) => ({ ...s, tracciati: { ...s.tracciati, [t]: fin } })),
+      );
+    case 'rimpasto':
+      return liberi.flatMap((su) =>
+        liberi
+          .filter((giu) => giu !== su && s.tracciati[su] < 5 && s.tracciati[giu] > 1)
+          .map((giu) => ({
+            ...s,
+            tracciati: { ...s.tracciati, [su]: (s.tracciati[su] + 1) as Level, [giu]: (s.tracciati[giu] - 1) as Level },
+          })),
+      );
+    case 'polarizzazione': {
+      const adatti = liberi.filter((t) => s.tracciati[t] === 2 || s.tracciati[t] === 4);
+      const estremo = (t: TrackId) => (s.tracciati[t] === 2 ? 1 : 5) as Level;
+      return [
+        ...adatti.map((t) => ({ ...s, tracciati: { ...s.tracciati, [t]: estremo(t) } })),
+        ...adatti.flatMap((a, i) =>
+          adatti.slice(i + 1).map((b) => ({ ...s, tracciati: { ...s.tracciati, [a]: estremo(a), [b]: estremo(b) } })),
+        ),
+      ];
+    }
+    case 'ribaltone':
+      return liberi
+        .filter((t) => s.tracciati[t] !== 3)
+        .map((t) => ({ ...s, tracciati: { ...s.tracciati, [t]: (6 - s.tracciati[t]) as Level } }));
+    case 'lobby':
+      return liberi
+        .filter((t) => !s.lobby.some((l) => l.tracciato === t))
+        .flatMap((t) => ([1, -1] as const).map((direzione) => ({ ...s, lobby: [...s.lobby, { tracciato: t, direzione, proprietario: g }] })));
+    case 'accademia': {
+      const n = Math.min(2, controllatiCon(s, g, 'SCI').length);
+      return n ? [{ ...s, mosseRimaste: s.mosseRimaste + n }] : [];
+    }
+    case 'veto': {
+      const n = Math.min(2, controllatiCon(s, g, 'DIP').length);
+      const blocco = (ts: TrackId[]) => ({
+        ...s,
+        bloccoTracciati: [...s.bloccoTracciati, ...ts.map((t) => ({ tracciato: t, proprietario: g }))],
+      });
+      if (n === 1) return liberi.map((t) => blocco([t]));
+      if (n === 2) return liberi.flatMap((a, i) => liberi.slice(i + 1).map((b) => blocco([a, b])));
+      return [];
+    }
+    case 'amnistia': {
+      const inCorso =
+        s.bloccoTracciati.length || s.bloccoNavale || s.lobby.length || s.assedio.length || s.esclusiva.length;
+      if (!inCorso && !s.sfiduciaAttiva && !s.ostruzionismoAttivo) return [];
+      return [
+        {
+          ...s,
+          bloccoTracciati: [],
+          bloccoNavale: null,
+          lobby: [],
+          assedio: [],
+          censura: null,
+          esclusiva: [],
+          azioniPlanciaMax: s.sfiduciaAttiva ? Math.max(s.azioniPlanciaMax, 1) : s.azioniPlanciaMax,
+          mosseRimaste: s.mosseRimaste + (s.ostruzionismoAttivo ? 1 : 0),
+          sfiduciaAttiva: false,
+          ostruzionismoAttivo: false,
+        },
+      ];
+    }
     default:
       return [];
   }
+}
+
+/** Valore di `n` carte pescate, in PV × 10: oltre il limite di mano una carta conta poco (si scarta la peggiore). */
+function valorePesca(s: GameState, g: number, n: number): number {
+  const spazio = Math.max(0, LIMITE_MANO - (s.giocatori[g].mano.length - 1));
+  const utili = Math.min(n, spazio);
+  return utili * PUNTO + (n - utili) * 3;
+}
+
+/** Quanto rendono, in PV × 10, le armate aggiunte con `piazza` (indici dei pianeti, con ripetizioni). */
+function rendeArmate(ctx: Ctx, piazza: number[]): number {
+  const dopo = ctx.s.inGioco.slice();
+  for (const i of piazza) dopo[i] = conArmate(dopo[i], { [ctx.g]: 1 });
+  return PUNTO * (patrimonio(ctx, dopo) - patrimonio(ctx, ctx.s.inGioco));
+}
+
+/** Prelazione: il guadagno migliore fra le tessere che combaciano, colonizzate subito senza spendere l'azione. */
+function guadagnoPrelazione(ctx: Ctx, base: () => number, costo: number): number {
+  const { s, g } = ctx;
+  let meglio = 0;
+  for (const slot of slotColonizzabili(s, g)) {
+    const id = s.mercato[slot]!;
+    const mercato = s.mercato.slice();
+    mercato[slot] = null;
+    const st: GameState = {
+      ...s,
+      mercato,
+      inGioco: [...s.inGioco, { planetId: id, fondatore: g, armate: {} }],
+      giocatori: s.giocatori.map((p) => (p.id === g ? { ...p, riservaOmini: p.riservaOmini - 1 } : p)),
+    };
+    meglio = Math.max(meglio, ctx.colonizza.get(id)! + valoreDopo(ctx, st) - base() - costo);
+  }
+  return meglio;
 }
 
 /** Carte valutate con la tabella fissa della §11.4: vero se la situazione le rende utili. */
@@ -557,12 +666,29 @@ function superaTest(s: GameState, g: number, fx: string, rng: RngHolder): boolea
       return nextRandom(rng) < 0.3;
     case 'trattato':
       return nextRandom(rng) < 0.2;
+    // espansione
+    case 'profonda':
+      return giocabili === 0 && s.round >= 2;
+    case 'assedio':
+      return (
+        s.round >= ROUND_ARMATE - 1 &&
+        pianetiControllati(s, g).some((pip) => avv.some((o) => presente(pip, o))) &&
+        nextRandom(rng) < 0.5
+      );
+    case 'censura':
+      return nextRandom(rng) < 0.3;
+    case 'esclusiva':
+      return (
+        s.giocatori[g].riservaOmini > 0 &&
+        s.mercato.some((id) => id && !giocabile(planetDef(id), s.tracciati) && distanza(planetDef(id), s.tracciati) <= 2) &&
+        nextRandom(rng) < 0.5
+      );
     default:
       return false;
   }
 }
 
-const A_CASO = new Set(['navale', 'esplorativa', 'sabotaggio', 'embargo', 'alleanza', 'trattato']);
+const A_CASO = new Set(['navale', 'esplorativa', 'sabotaggio', 'embargo', 'alleanza', 'trattato', 'assedio', 'censura', 'esclusiva']);
 
 /** Guadagno atteso (PV × 10, già tolto il costo della carta) di rivelare `carta` adesso. ≤ 0: tenerla. */
 function guadagno(ctx: Ctx, carta: string, base: () => number): number {
@@ -586,9 +712,84 @@ function guadagno(ctx: Ctx, carta: string, base: () => number): number {
       return Math.max(0, ...trasferimenti(ctx).map((t) => t.guadagno)) - costo;
     case 'mobilitazione':
       return Math.max(0, ...s.inGioco.map((_, i) => (canAddArmy(s, i, g, false) ? rendePiazzare(ctx, i) : 0))) - costo;
+    // espansione
+    case 'prelazione':
+      return guadagnoPrelazione(ctx, base, costo);
+    case 'investimenti': {
+      const colonizza = foglie(s, Math.min(s.mosseRimaste, 3)).some((f) => slotColonizzabili(f, g).length > 0);
+      return colonizza && s.azioniPlanciaUsate < s.azioniPlanciaMax ? valorePesca(s, g, 2) - costo : 0;
+    }
+    case 'borsa':
+      return valorePesca(s, g, Math.min(2, controllatiCon(s, g, 'ECO').length)) - costo;
+    case 'leva': {
+      const idx = s.inGioco
+        .map((_, i) => i)
+        .filter((i) => s.inGioco[i].fondatore === g && armateDi(s.inGioco[i], g) === 0 && canAddArmy(s, i, g, false))
+        .slice(0, Math.min(3, s.giocatori[g].riservaArmate));
+      return idx.length ? rendeArmate(ctx, idx) + 3 * idx.length - costo : 0;
+    }
+    case 'caserme': {
+      const n = Math.min(2, controllatiCon(s, g, 'MIL').length, s.giocatori[g].riservaArmate);
+      const qui = s.inGioco.map((_, i) => i).filter((i) => presente(s.inGioco[i], g) && canAddArmy(s, i, g, false));
+      if (!n || !qui.length) return 0;
+      const migliore = qui[argmax(qui, (i) => rendePiazzare(ctx, i))];
+      return rendeArmate(ctx, n === 2 && canAddArmy(s, migliore, g, false) ? [migliore, migliore] : [migliore]) + 2 * n - costo;
+    }
+    case 'sbarco': {
+      const qui = s.inGioco.map((_, i) => i).filter((i) => forza(s.inGioco[i], g) === 0 && canAddArmy(s, i, g, false));
+      const due = s.giocatori[g].riservaArmate >= 2;
+      return Math.max(0, ...qui.map((i) => rendeArmate(ctx, due ? [i, i] : [i]))) - costo;
+    }
+    case 'resistenza': {
+      let meglio = 0;
+      s.inGioco.forEach((pip, i) => {
+        if (pip.fondatore !== g) return;
+        const delta: Record<number, number> = {};
+        for (const p of s.giocatori) if (p.id !== g && armateDi(pip, p.id) > 0) delta[p.id] = -1;
+        if (!Object.keys(delta).length) return;
+        const dopo = s.inGioco.slice();
+        dopo[i] = conArmate(pip, delta);
+        meglio = Math.max(meglio, PUNTO * (patrimonio(ctx, dopo) - patrimonio(ctx, s.inGioco)) + 3 * Object.keys(delta).length);
+      });
+      return meglio - costo;
+    }
+    case 'tributo': {
+      const mie = pianetiControllati(s, g).length;
+      const da = s.giocatori.filter((p) => p.id !== g && p.mano.length > 0 && pianetiControllati(s, p.id).length > mie).length;
+      return da ? valorePesca(s, g, da) + 3 * da - costo : 0;
+    }
+    case 'furto':
+      return s.giocatori.some((p) => p.id !== g && p.mano.length > 0) ? valorePesca(s, g, 1) + 3 - costo : 0;
+    case 'carestia': {
+      const colpiti = s.giocatori.filter((p) => p.id !== g && p.mano.length >= 2).length;
+      return colpiti ? Math.round((12 * colpiti) / (s.giocatori.length - 1)) - costo : 0;
+    }
+    case 'mercatonero':
+      return 4; // pesca 2 e scarta 1: la mano resta uguale, ma con una carta scelta
+    case 'archivi': {
+      const scarti = s.scartiCarte;
+      if (!scarti.length) return 0;
+      return Math.max(...scarti.map((c) => valoreCarta(ctx, c))) * PUNTO - costo - 1;
+    }
+    case 'terraformazione': {
+      const ctrl = pianetiControllati(s, g);
+      if (!ctrl.length) return 0;
+      const sicuro = ctrl.some((pip) => s.giocatori.every((p) => p.id === g || !presente(pip, p.id)));
+      return (sicuro ? 18 : 10) - costo;
+    }
+    case 'mecenatismo': {
+      const n = Math.min(3, controllatiCon(s, g, 'CUL').length);
+      return n ? n * PUNTO + 2 - costo : 0;
+    }
+    case 'sfiducia':
+      return Math.round(16 / (s.giocatori.length - 1)) - costo;
+    case 'ostruzionismo': {
+      const o = giocatoreDopo(s);
+      return o === null || o === g ? 0 : Math.round(12 / (s.giocatori.length - 1)) - costo;
+    }
     default:
       if (!superaTest(s, g, fx, ctx.rng)) return 0;
-      return A_CASO.has(fx) ? 3 : fx === 'rotte' || fx === 'censimento' ? 8 : 12;
+      return A_CASO.has(fx) ? 3 : fx === 'rotte' || fx === 'censimento' || fx === 'profonda' ? 8 : 12;
   }
 }
 
@@ -635,7 +836,14 @@ function sceltaBot(ctx: Ctx, c: Choice): number {
     case 'mossa':
       return argmax(dati, (d: { mosse: Move[] }) => valoreDopo(ctx, d.mosse.reduce(simulaMossa, s)));
 
+    case 'configurazione':
+      return argmax(dati, (d: { tracciati: Tracciati }) => valoreDopo(ctx, { ...s, tracciati: d.tracciati }));
+
     case 'tracciato':
+      if (c.azione === 'lobby')
+        return argmax(dati, (d: { tracciato: TrackId; direzione: 1 | -1 }) =>
+          valoreDopo(ctx, { ...s, lobby: [...s.lobby, { tracciato: d.tracciato, direzione: d.direzione, proprietario: g }] }),
+        );
       if (c.azione === 'elezioni')
         return argmax(dati, (d: { tracciato: TrackId }) =>
           valoreDopo(ctx, { ...s, tracciati: { ...s.tracciati, [d.tracciato]: 3 } }),
@@ -669,6 +877,27 @@ function sceltaBot(ctx: Ctx, c: Choice): number {
           return armateTotali(pip) - 2 * armateDi(pip, g);
         });
       }
+      if (c.azione === 'resistenza')
+        return argmax(dati, (d: { idx: number }) => {
+          const pip = s.inGioco[d.idx];
+          const delta: Record<number, number> = {};
+          for (const p of s.giocatori) if (p.id !== g && armateDi(pip, p.id) > 0) delta[p.id] = -1;
+          return (conquista(s, g, pip, delta) ? 100 : 0) + pv(d.idx) + Object.keys(delta).length;
+        });
+      if (c.azione === 'assedio')
+        // si protegge un proprio pianeta conteso; altrimenti si ferma l'avversario sul pianeta che vale di più
+        return argmax(dati, (d: { idx: number }) => {
+          const pip = s.inGioco[d.idx];
+          const contesi = s.giocatori.filter((p) => p.id !== g && presente(pip, p.id)).length;
+          return controllore(pip, n) === g ? 100 + 10 * contesi + pv(d.idx) : pv(d.idx);
+        });
+      if (c.azione === 'terraformazione')
+        // il pianeta con il controllo più sicuro: il margine di forza sugli avversari, poi il valore
+        return argmax(dati, (d: { idx: number }) => {
+          const pip = s.inGioco[d.idx];
+          const altri = Math.max(0, ...s.giocatori.filter((p) => p.id !== g).map((p) => forza(pip, p.id)));
+          return forza(pip, g) - altri + pv(d.idx) * 0.01;
+        });
       // piazzamento di un'armata: dove rende di più (controllo e carte FINE), poi il PV più alto
       return argmax(dati, (d: { idx: number }) => rendePiazzare(ctx, d.idx) + pv(d.idx));
     }
@@ -687,6 +916,14 @@ function sceltaBot(ctx: Ctx, c: Choice): number {
     }
 
     case 'slotMercato':
+      if (c.azione === 'prelazione')
+        return argmax(dati, (d: { slot: number }) => ctx.colonizza.get(s.mercato[d.slot]!) ?? 0);
+      if (c.azione === 'esclusiva')
+        // la tessera che vale di più fra quelle a portata del prossimo turno
+        return argmax(dati, (d: { slot: number }) => {
+          const p = planetDef(s.mercato[d.slot]!);
+          return p.pv * PUNTO - 8 * distanza(p, s.tracciati);
+        });
       return argmax(dati, (d: { slot: number }) => {
         const p = planetDef(s.mercato[d.slot]!);
         return giocabile(p, s.tracciati) ? -p.pv : 100 + p.pv;

@@ -69,6 +69,7 @@ export function violazioni(s: GameState, mazzoIniziale: number, fondatori: Map<s
     ...s.mazzoCarte,
     ...s.scartiCarte,
     ...s.giocatori.flatMap((g) => [...g.mano, ...g.scoperte]),
+    ...s.inGioco.flatMap((p) => p.carte ?? []),
     ...inSospeso,
   ];
   if (carte.length !== mazzoIniziale || new Set(carte).size !== carte.length)

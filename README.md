@@ -6,18 +6,57 @@ Sei tracciati politici condivisi, un solo indicatore per ciascuno, comune a tutt
 chiede una certa Configurazione della galassia: quando gli indicatori la soddisfano, puoi colonizzarlo. Il guaio
 è che, muovendo gli indicatori verso ciò che serve a te, li muovi anche per gli avversari.
 
-- 2-4 giocatori, contro i bot (facile, normale o difficile) o fra persone sullo stesso dispositivo (con la schermata
-  «passa il dispositivo»)
+- da 2 a 8 giocatori, contro i bot (facile, normale o difficile) o fra persone sullo stesso dispositivo (con la
+  schermata «passa il dispositivo»)
+- 72 pianeti e 92 carte Storia (56 SUBITO, 36 FINE PARTITA)
 - regolamento completo e catalogo di pianeti e carte dentro il sito
-- [print & play](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf): PDF A4 di 13
-  pagine con regolamento, aiuti giocatore, plancia, 36 tessere, 46 carte e segnalini
+- [print & play](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf): PDF A4 di 22
+  pagine con regolamento, aiuti giocatore, plancia, 72 tessere, 92 carte e segnalini per 8 colori
 - partite riproducibili: con lo stesso seed e le stesse scelte la partita si ripete identica
 - si gioca bene anche su telefono e tablet: nessuno zoom involontario, riquadri nell'ordine in cui servono
 - anteprima delle mosse sotto ogni tessera e tasto per annullare i movimenti del turno
 - tre varianti facoltative contro il vantaggio di chi comincia, nel sito e nel regolamento stampabile
-- [analisi di bilanciamento](analisi/): 45.000 partite simulate fra bot, con conclusioni e proposte
+- [analisi di bilanciamento](analisi/): 81.000 partite simulate fra bot, da 2 a 8 giocatori, con conclusioni e proposte
 
 ## Novità
+
+**16 dicembre 2026, sera**
+
+- **Fino a 8 giocatori.** Nella schermata iniziale scegli da 2 a 8 giocatori, umani o bot. Più si è, meno round
+  servono, perché ogni round dura di più: 8 round in 2, 6 in 3, 5 in 4, 4 da 5 in su. Il mazzo ridotto cresce con
+  i giocatori (26 carte fino a 5, poi 30, 36 e 42) e ci sono 8 colori.
+- **Il doppio dei pianeti e delle carte**, in tutte le partite, anche in 2:
+  - **36 pianeti nuovi** (72 in tutto), con la stessa distribuzione degli originali: 16 minori, 12 medi, 8
+    maggiori. Sono costruiti perché ogni valore sia difficile quanto i pianeti originali dello stesso valore, e
+    nelle partite simulate si colonizzano quanto loro;
+  - **28 carte SUBITO nuove**, con effetti nuovi. Alcune cambiano la Configurazione in modi nuovi (Ribaltone,
+    Rimpasto, Polarizzazione, Radicalizzazione). Altre lasciano un effetto fino al tuo turno successivo: Lobby,
+    Assedio, Censura, Veto, Concessione esclusiva. Alcune pensano alle partite affollate e colpiscono «ogni
+    avversario» (Carestia, Tributo) o il giocatore dopo di te (Ostruzionismo); altre premiano i pianeti di un
+    tracciato (Accademia delle scienze, Caserme, Borsa galattica, Mecenatismo). Terraformazione si mette sotto un
+    pianeta e gli aggiunge 2 PV;
+  - **18 carte FINE PARTITA nuove**, per esempio Collezionista (un pianeta minore, uno medio e uno maggiore),
+    Pace armata (un pianeta MIL e uno DIP), Signore della guerra, Rincorsa (premia chi ha meno omini) e Mani
+    pulite (nessuna SUBITO in mano).
+
+  Le trovi tutte nella pagina «Pianeti e carte». Ogni effetto ha un suo test, i bot le sanno usare e la barra
+  della partita elenca gli effetti in corso.
+- **Quale variante scegliere, rifatto con il gioco nuovo.** Con i contenuti nuovi le carte di partenza diventano
+  la correzione migliore da 3 a 8 giocatori; a 2 resta «chi comincia ruota»:
+
+  | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto | Carte di partenza |
+  |---|---|---|---|---|
+  | 2 | 60 / 40 | **51 / 49** | 52 / 48 | 56 / 44 |
+  | 3 | 45 / 29 / 26 | 38 / 34 / 29 | 33 / 30 / 37 | **35 / 32 / 33** |
+  | 4 | 35 / 27 / 18 / 20 | 27 / 26 / 27 / 20 | 21 / 23 / 23 / 33 | **24 / 25 / 24 / 26** |
+
+  (vittorie per posto, in percentuale). Da 5 a 8 giocatori, senza varianti il primo vince molto più del dovuto (a 8
+  il 20% invece del 12,5%); con le carte di partenza ogni posto resta vicino all'atteso (a 8 fra il 9 e il 16%),
+  mentre la compensazione in PV favorisce troppo l'ultimo. Con le carte di partenza, dal 4º giocatore in poi si
+  parte con 3 carte. La schermata iniziale dà il consiglio giusto per ogni numero di giocatori.
+- **Print & play** di 22 pagine: 72 tessere, 92 carte e segnalini per 8 colori.
+- **Analisi di bilanciamento** rifatta da capo: 81.000 partite fra bot, da 2 a 8 giocatori, in
+  [analisi/](analisi/README.md).
 
 **16 dicembre 2026**
 
@@ -43,7 +82,8 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
   Il diario dice chi comincia ogni round e il pannello giocatori li elenca nell'ordine del round in corso.
 - **Variante: carte di partenza.** Sempre nelle opzioni avanzate: il 2º giocatore parte con 1 carta Storia, il 3º
   con 2, il 4º con 3. Si possono rivelare già nel primo turno.
-- **Quale variante scegliere.** Le simulazioni le hanno messe a confronto:
+- **Quale variante scegliere.** Le simulazioni le hanno messe a confronto (con i 36 pianeti e le 46 carte di
+  allora: i numeri nuovi sono qui sopra):
 
   | Giocatori | Nessuna | Chi comincia ruota | +1 PV per posto | Carte di partenza |
   |---|---|---|---|---|
@@ -98,16 +138,16 @@ chiede una certa Configurazione della galassia: quando gli indicatori la soddisf
 
 ## Stampare il print & play
 
-Il [PDF](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf) ha 13 pagine A4:
+Il [PDF](https://albisiot.github.io/track-and-planet/track-and-planet-print-and-play.pdf) ha 22 pagine A4:
 
 | Pagine | Contenuto |
 |---|---|
-| 1 | regolamento, con la spiegazione di come si legge una tessera e la variante di compensazione |
+| 1 | regolamento, con la spiegazione di come si legge una tessera e le varianti facoltative |
 | 2 | due aiuti giocatore da ritagliare |
 | 3 | plancia, in orizzontale |
-| 4-6 | 36 tessere Pianeta (58 × 68 mm) |
-| 7-12 | 46 carte Storia (63 × 88 mm) |
-| 13 | segnalini: omini, armate, indicatori dei tracciati e segnalino round |
+| 4-9 | 72 tessere Pianeta (58 × 68 mm) |
+| 10-20 | 92 carte Storia (63 × 88 mm) |
+| 21-22 | segnalini per 8 colori: omini, armate, indicatori dei tracciati e segnalino round |
 
 - Stampa **al 100%**, senza «adatta alla pagina»: le tessere arrivano a 8 mm dal bordo del foglio.
 - Le carte e le tessere non hanno retro: stampa su carta spessa o incolla i fogli su cartoncino prima di
@@ -134,7 +174,7 @@ npm run dev      # sviluppo, su http://localhost:5173/track-and-planet/
 npm test         # test del motore, senza browser
 npm run build    # sito statico in dist/
 npm run print    # PDF print & play in print/out/ (serve Chrome o Edge installato)
-npm run bilanciamento   # 45.000 partite fra bot (circa 20 minuti), tabelle in analisi/risultati.md
+npm run bilanciamento   # 81.000 partite fra bot (circa 50 minuti), tabelle in analisi/risultati.md
 ```
 
 `npm run print -- --anteprime` salva anche un PNG per ogni foglio in `print/out/anteprime/`. Il generatore si
@@ -154,8 +194,8 @@ src/ai/bot.ts    avversario artificiale a tre livelli, usa solo informazioni pub
 src/ui/          interfaccia React (una colonna su telefono, tre sul computer); anteprima.ts calcola l'anteprima
 print/           generatore del print & play (React → HTML in millimetri → PDF con Playwright)
 analisi/         analisi di bilanciamento: partite simulate fra bot, risultati e conclusioni
-tests/           regole, 28 carte SUBITO, punteggio e variante, bot e livelli, 12 partite complete fra bot,
-                 determinismo, anteprima
+tests/           regole, 56 carte SUBITO (con un test d'effetto per ognuna delle nuove), punteggio e varianti,
+                 bot e livelli, 20 partite complete fra bot da 2 a 8 giocatori, determinismo, anteprima
 ```
 
 Il motore espone un'API a comandi (`applyCommand(stato, comando)`) e rifiuta le mosse illegali senza toccare lo

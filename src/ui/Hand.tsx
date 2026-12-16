@@ -1,4 +1,4 @@
-import { LIMITE_MANO, type GameState } from '../engine';
+import { LIMITE_MANO, cardFx, type GameState } from '../engine';
 import { CardView } from './Pieces';
 
 interface Props {
@@ -51,7 +51,12 @@ export function Hand({ s, owner, puoRivelare, onRivela }: Props) {
           <h3 className="sub-title">Scoperte davanti a te</h3>
           <div className="hand">
             {p.scoperte.map((c) => (
-              <CardView key={c} id={c} compatta nota="Vale 2 PV a fine partita." />
+              <CardView
+                key={c}
+                id={c}
+                compatta
+                nota={cardFx(c) === 'mecenatismo' ? '1 PV per Pianeta CUL controllato (al massimo 3).' : 'Vale 2 PV a fine partita.'}
+              />
             ))}
           </div>
         </>

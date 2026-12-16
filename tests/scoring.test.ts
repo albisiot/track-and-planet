@@ -61,8 +61,41 @@ describe('carte FINE PARTITA (§9, esempio di §14.2)', () => {
     expect(punteggioFine(s, 0, 'espansione')).toBe(2);
     // massimo di armate su un pianeta = 2 (amsterra e pondravica), controllati da Anna
     expect(punteggioFine(s, 0, 'simbolica')).toBe(3);
-    // Bruno non ha nulla
-    for (const c of CARDS.filter((c) => c.tipo === 'fine')) expect(punteggioFine(s, 1, c.id), c.id).toBe(0);
+    // Bruno non ha nulla, salvo le carte che premiano chi resta indietro o tiene le forze in riserva
+    const bruno: Record<string, number> = { rincorsa: 1, arsenale: 3, pulite: 3 };
+    for (const c of CARDS.filter((c) => c.tipo === 'fine')) expect(punteggioFine(s, 1, c.id), c.id).toBe(bruno[c.id] ?? 0);
+  });
+
+  it('le carte FINE PARTITA dell’espansione nello stesso scenario', () => {
+    const s = scenario();
+    const anna: Record<string, number> = {
+      collezione: 3, // un pianeta minore, uno medio e due maggiori
+      media: 0, // un solo pianeta da 3 PV
+      tesoro: 3, // 1 + 3 + 5 + 4 = 13 PV
+      dominio: 3, // 4 pianeti contro 0
+      rincorsa: 0,
+      guarnigione: 0, // Grovak non ha armate
+      invasore: 0, // li ha fondati tutti lei
+      esercito: 2, // armate su Amsterra, Pondravica ed Elyssendrae
+      arsenale: 0, // 7 in riserva contro le 12 di Bruno
+      pace: 2, // MIL su Amsterra, DIP su Grovak
+      progresso: 2, // SCI su Pondravica, NAT su Elyssendrae
+      eta: 2, // ECO su Amsterra, CUL su Grovak
+      moderati: 2, // tutti e 4 hanno un requisito «= 3»
+      liberi: 2, // Amsterra ECO≥4, Elyssendrae CUL≥4
+      infiltrati: 0,
+      biblioteca: 0, // mano vuota
+      pulite: 3, // nessuna carta SUBITO in mano
+      signore: 3, // 5 armate contro 0
+    };
+    for (const [id, pv] of Object.entries(anna)) expect(punteggioFine(s, 0, id), id).toBe(pv);
+    // la coppia deve stare su due pianeti diversi: un solo pianeta con MIL e DIP non basta
+    s.inGioco = [{ planetId: 'grovak', fondatore: 0, armate: {} }];
+    expect(punteggioFine(s, 0, 'pace')).toBe(0);
+    // Biblioteca conta le altre FINE PARTITA in mano, Mani pulite si perde con una SUBITO
+    s.giocatori[0].mano = ['biblioteca', 'totale', 'corona', 'rivoluzione'];
+    expect(punteggioFine(s, 0, 'biblioteca')).toBe(2);
+    expect(punteggioFine(s, 0, 'pulite')).toBe(0);
   });
 
   it('il dettaglio del punteggio finale è voce per voce', () => {

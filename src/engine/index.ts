@@ -25,7 +25,7 @@ export {
   trovaMossa,
   LIMITE_MANO,
 } from './rules';
-export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO, MAX_COMPENSAZIONE, descriviCarteDiPartenza } from './setup';
+export { createGame, COLORI_GIOCATORI, NOMI_COLORI, DIMENSIONE_MAZZO_RIDOTTO, MAX_COMPENSAZIONE, MIN_GIOCATORI, MAX_GIOCATORI, dimensioneMazzoRidotto, cartePartenzaPer, descriviCarteDiPartenza } from './setup';
 export {
   applyCommand,
   validateCommand,
@@ -34,6 +34,6 @@ export {
   carteRivelabili,
   IllegalCommandError,
 } from './turn';
-export { calcolaPunteggi, punteggioFine, type Risultato, type Voce } from './scoring';
+export { bonusTerraformazione, calcolaPunteggi, punteggioFine, type Risultato, type Voce } from './scoring';
 export { setMoveAuditor, type MoveKind, type MoveAuditor } from './ops';
 export { randomSeed } from './rng';

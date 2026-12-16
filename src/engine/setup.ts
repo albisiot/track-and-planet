@@ -3,18 +3,29 @@
 import { PLANETS, expandDeck } from './data';
 import { log } from './ops';
 import { shuffle } from './rng';
-import { roundPerGiocatori } from './rules';
+import { LIMITE_MANO, roundPerGiocatori } from './rules';
 import { startTurn } from './turn';
 import type { GameConfig, GameState, PlayerState } from './types';
 
-export const COLORI_GIOCATORI = ['#e8590c', '#c2255c', '#f2c200', '#343a40'] as const;
-export const NOMI_COLORI = ['Arancio', 'Magenta', 'Giallo', 'Nero'] as const;
+export const COLORI_GIOCATORI = ['#e8590c', '#c2255c', '#f2c200', '#343a40', '#f8f9fa', '#22b8cf', '#94d82d', '#7c4a1e'] as const;
+export const NOMI_COLORI = ['Arancio', 'Magenta', 'Giallo', 'Nero', 'Bianco', 'Azzurro', 'Lime', 'Marrone'] as const;
+export const MIN_GIOCATORI = 2;
+export const MAX_GIOCATORI = 8;
+/** Carte del mazzo ridotto fino a 4 giocatori (§5.1). */
 export const DIMENSIONE_MAZZO_RIDOTTO = 26;
+/** Carte del mazzo ridotto: con più giocatori si pesca di più, quindi il mazzo cresce (§5.1). */
+export function dimensioneMazzoRidotto(n: number): number {
+  return Math.max(DIMENSIONE_MAZZO_RIDOTTO, 6 * n - 6);
+}
+/** Carte di partenza del giocatore al posto k (variante §5.6): k, ma mai oltre il limite di mano. */
+export function cartePartenzaPer(k: number): number {
+  return Math.min(k, LIMITE_MANO);
+}
 export const OMINI_INIZIALI = 9;
 export const ARMATE_INIZIALI = 12;
 /** Testo della variante §5.6 per n giocatori, per il diario e la schermata iniziale. */
 export function descriviCarteDiPartenza(n: number): string {
-  const altri = ['il 3º con 2', 'il 4º con 3'].slice(0, n - 2);
+  const altri = ['il 3º con 2', n > 4 ? 'dal 4º in poi con 3' : 'il 4º con 3'].slice(0, n - 2);
   return `Il 2º giocatore parte con 1 carta Storia${altri.length ? ', ' + altri.join(', ') : ''}.`;
 }
 
@@ -23,7 +34,7 @@ export const MAX_COMPENSAZIONE = 3;
 
 export function createGame(cfg: GameConfig): GameState {
   const n = cfg.giocatori.length;
-  if (n < 2 || n > 4) throw new Error('Servono da 2 a 4 giocatori.');
+  if (n < MIN_GIOCATORI || n > MAX_GIOCATORI) throw new Error(`Servono da ${MIN_GIOCATORI} a ${MAX_GIOCATORI} giocatori.`);
   const compensazione = cfg.compensazione ?? 0;
   if (!Number.isInteger(compensazione) || compensazione < 0 || compensazione > MAX_COMPENSAZIONE)
     throw new Error(`La compensazione va da 0 a ${MAX_COMPENSAZIONE} PV per posto.`);
@@ -41,6 +52,8 @@ export function createGame(cfg: GameConfig): GameState {
     saltaPesca: false,
     pescateQuestoTurno: [],
     haRivelatoQuestoTurno: false,
+    saltaAzioni: false,
+    unaMossa: false,
   }));
 
   const s: GameState = {
@@ -62,6 +75,13 @@ export function createGame(cfg: GameConfig): GameState {
     azioniPlanciaMax: 1,
     bloccoTracciati: [],
     bloccoNavale: null,
+    lobby: [],
+    assedio: [],
+    censura: null,
+    esclusiva: [],
+    investimentiAttivi: false,
+    sfiduciaAttiva: false,
+    ostruzionismoAttivo: false,
     corsaAlloSpazio: false,
     riformaInSospeso: false,
     sussidiAttivi: false,
@@ -81,7 +101,7 @@ export function createGame(cfg: GameConfig): GameState {
   s.mazzoPianeti = shuffle(s, PLANETS.map((p) => p.id));
   s.mercato = [0, 1, 2, 3].map(() => s.mazzoPianeti.shift() ?? null);
   const mazzo = shuffle(s, expandDeck());
-  s.mazzoCarte = cfg.mazzo === 'ridotto' ? mazzo.slice(0, DIMENSIONE_MAZZO_RIDOTTO) : mazzo;
+  s.mazzoCarte = cfg.mazzo === 'ridotto' ? mazzo.slice(0, dimensioneMazzoRidotto(n)) : mazzo;
 
   log(
     s,
@@ -99,7 +119,7 @@ export function createGame(cfg: GameConfig): GameState {
   if (s.carteDiPartenza) {
     // §5.6: si distribuiscono dal mazzo già mescolato (e già ridotto), prima del primo turno
     s.giocatori.forEach((p, k) => {
-      for (let j = 0; j < k; j++) {
+      for (let j = 0; j < cartePartenzaPer(k); j++) {
         const c = s.mazzoCarte.shift();
         if (c) p.mano.push(c);
       }

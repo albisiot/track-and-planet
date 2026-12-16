@@ -62,12 +62,18 @@ export interface PlayerState {
   saltaPesca: boolean;
   pescateQuestoTurno: string[];
   haRivelatoQuestoTurno: boolean;
+  /** Mozione di sfiducia: nel prossimo turno niente azioni di plancia */
+  saltaAzioni: boolean;
+  /** Ostruzionismo: nel prossimo turno 1 solo movimento politico */
+  unaMossa: boolean;
 }
 
 export interface PlanetInPlay {
   planetId: string;
   fondatore: number;
   armate: Record<number, number>;
+  /** carte messe sotto il pianeta (Terraformazione: +2 PV ciascuna per chi lo controlla) */
+  carte?: string[];
 }
 
 export type LogKind = 'round' | 'turno' | 'fase' | 'carta' | 'azione' | 'avviso' | 'info' | 'fine';
@@ -99,6 +105,7 @@ export type ChoiceKind =
   | 'slotMercato'
   | 'carta'
   | 'scarto'
+  | 'configurazione'
   | 'info';
 
 export interface Choice {
@@ -115,7 +122,7 @@ export interface Choice {
 
 /** Passi del motore ancora da eseguire. Sono dati, non funzioni: lo stato resta serializzabile. */
 export type Task =
-  | { k: 'fx'; fx: string; g: number }
+  | { k: 'fx'; fx: string; g: number; carta?: string }
   | { k: 'pesca'; g: number; n: number }
   | { k: 'limite'; g: number }
   | { k: 'chiudiB' }
@@ -144,6 +151,20 @@ export interface GameState {
   azioniPlanciaMax: number;
   bloccoTracciati: { tracciato: TrackId; proprietario: number }[];
   bloccoNavale: { proprietario: number } | null;
+  /** Lobby: il tracciato può muoversi solo nella direzione data, fino al prossimo turno del proprietario */
+  lobby: { tracciato: TrackId; direzione: 1 | -1; proprietario: number }[];
+  /** Assedio: nessuno può piazzare armate sul pianeta (per id), fino al prossimo turno del proprietario */
+  assedio: { planetId: string; proprietario: number }[];
+  /** Censura: gli avversari del proprietario non possono rivelare carte */
+  censura: { proprietario: number } | null;
+  /** Concessione esclusiva: solo il proprietario può colonizzare la tessera del Mercato */
+  esclusiva: { planetId: string; proprietario: number }[];
+  /** Investimenti: alla prossima colonizzazione di questo turno si pescano 2 carte */
+  investimentiAttivi: boolean;
+  /** Mozione di sfiducia in corso nel turno: niente azioni di plancia, neppure da Doppio mandato o Riforma */
+  sfiduciaAttiva: boolean;
+  /** Ostruzionismo in corso nel turno: il giocatore ha 1 movimento politico in meno */
+  ostruzionismoAttivo: boolean;
   corsaAlloSpazio: boolean;
   riformaInSospeso: boolean;
   sussidiAttivi: boolean;
